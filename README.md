@@ -13,8 +13,9 @@ download the `.apk`, and open it. Android will ask you to allow installs from yo
 - **Hot fixes (no reinstall):** the app's content is `web/index.html`. Each time the app opens it checks
   `web/version.json`; if `version` is higher than what it has, it downloads the new files and offers a reload.
   To ship a fix: edit `src/`, run `python3 tools/build_web.py`, bump `version` in `web/version.json`, push.
-- **New APK (rare):** only needed when the Android shell in `android/` changes. Pushing to `android/`
-  builds and signs a new APK and attaches it to a GitHub release. Raise `versionCode`/`versionName` in
+- **New APK (rare):** only needed when the Android shell in `android/` changes. Pushing builds an
+  unsigned APK onto the `unsigned-build` pre-release; it is then signed with the release key (kept off
+  GitHub) by `tools/sign_apk.py`, published as a normal release, and checked by the Verify workflow. Raise `versionCode`/`versionName` in
   `android/app/build.gradle` first. If web content needs a newer shell, raise `SHELL_VERSION` in
   `MainActivity.java` and `minShell` in `web/version.json`.
 

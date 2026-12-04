@@ -1,9 +1,12 @@
 name: Build Android app
 
+# Builds an unsigned release APK and parks it on the "unsigned-build" pre-release.
+# It is then signed with the release key (kept off GitHub) and published as a normal release.
+
 on:
   push:
     branches: [main]
-    paths: ["android/**", ".github/workflows/android.yml"]
+    paths: ["android/**", "web/**", ".github/workflows/android.yml"]
   workflow_dispatch:
 
 permissions:
@@ -24,45 +27,21 @@ jobs:
         with:
           gradle-version: "8.10.2"
 
-      - name: Load signing key
-        env:
-          KS: ${{ secrets.HANIP_KEYSTORE_B64 }}
-        run: |
-          if [ -n "$KS" ]; then
-            echo "$KS" | base64 -d > "$RUNNER_TEMP/release.jks"
-            echo "HANIP_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
-          else
-            echo "::error::Signing key secret is missing"; exit 1
-          fi
-
-      - name: Build APK
+      - name: Build unsigned APK
         working-directory: android
-        env:
-          HANIP_KEYSTORE_PASSWORD: ${{ secrets.HANIP_KEYSTORE_PASSWORD }}
-          HANIP_KEY_ALIAS: ${{ secrets.HANIP_KEY_ALIAS }}
-          HANIP_KEY_PASSWORD: ${{ secrets.HANIP_KEY_PASSWORD }}
         run: gradle assembleRelease --no-daemon --stacktrace
 
-      - name: Name the APK
-        id: apk
+      - name: Check alignment
         run: |
-          V=$(grep -oP 'versionName "\K[^"]+' android/app/build.gradle)
-          cp android/app/build/outputs/apk/release/app-release.apk "hanip-korean-$V.apk"
-          echo "v=$V" >> "$GITHUB_OUTPUT"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/zipalign" -c -P 16 -v 4 android/app/build/outputs/apk/release/app-release-unsigned.apk | tail -1
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: hanip-korean-apk
-          path: hanip-korean-*.apk
-
-      - name: Publish release
+      - name: Upload to the unsigned-build pre-release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          V=${{ steps.apk.outputs.v }}
-          if gh release view "v$V" >/dev/null 2>&1; then
-            gh release upload "v$V" "hanip-korean-$V.apk" --clobber
-          else
-            gh release create "v$V" "hanip-korean-$V.apk" --title "한입 Korean $V" \
-              --notes "Open this page on your Android phone, tap **hanip-korean-$V.apk** to download, then open it to install. After installing, fixes and new content arrive inside the app automatically."
-          fi
+          cp android/app/build/outputs/apk/release/app-release-unsigned.apk app-release-unsigned.apk
+          gh release view unsigned-build >/dev/null 2>&1 || \
+            gh release create unsigned-build --prerelease --title "Unsigned build (not for installing)" \
+              --notes "Internal: unsigned APK waiting to be signed. Install the latest normal release instead."
+          gh release upload unsigned-build app-release-unsigned.apk --clobber

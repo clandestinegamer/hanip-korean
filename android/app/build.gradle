@@ -27,7 +27,8 @@ android {
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig System.getenv("HANIP_KEYSTORE") ? signingConfigs.release : signingConfigs.debug
+            if (System.getenv("HANIP_KEYSTORE")) signingConfig signingConfigs.release
+            // Otherwise the APK is left unsigned and signed afterwards with the release key.
         }
     }
 
