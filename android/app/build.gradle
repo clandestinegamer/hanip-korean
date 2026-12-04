@@ -1,0 +1,47 @@
+plugins { id "com.android.application" }
+
+android {
+    namespace "com.clandestinegamer.hanip"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.clandestinegamer.hanip"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+
+    signingConfigs {
+        release {
+            def ks = System.getenv("HANIP_KEYSTORE")
+            if (ks != null && file(ks).exists()) {
+                storeFile file(ks)
+                storePassword System.getenv("HANIP_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("HANIP_KEY_ALIAS")
+                keyPassword System.getenv("HANIP_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig System.getenv("HANIP_KEYSTORE") ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // The web app itself (index.html + version.json) is bundled straight from ../../web,
+    // so a fresh install works offline. Hot fixes later replace it without a reinstall.
+    sourceSets { main { assets.srcDirs = ["../../web"] } }
+}

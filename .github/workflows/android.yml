@@ -1,0 +1,68 @@
+name: Build Android app
+
+on:
+  push:
+    branches: [main]
+    paths: ["android/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+
+      - name: Load signing key
+        env:
+          KS: ${{ secrets.HANIP_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "HANIP_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          else
+            echo "::error::Signing key secret is missing"; exit 1
+          fi
+
+      - name: Build APK
+        working-directory: android
+        env:
+          HANIP_KEYSTORE_PASSWORD: ${{ secrets.HANIP_KEYSTORE_PASSWORD }}
+          HANIP_KEY_ALIAS: ${{ secrets.HANIP_KEY_ALIAS }}
+          HANIP_KEY_PASSWORD: ${{ secrets.HANIP_KEY_PASSWORD }}
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: Name the APK
+        id: apk
+        run: |
+          V=$(grep -oP 'versionName "\K[^"]+' android/app/build.gradle)
+          cp android/app/build/outputs/apk/release/app-release.apk "hanip-korean-$V.apk"
+          echo "v=$V" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hanip-korean-apk
+          path: hanip-korean-*.apk
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=${{ steps.apk.outputs.v }}
+          if gh release view "v$V" >/dev/null 2>&1; then
+            gh release upload "v$V" "hanip-korean-$V.apk" --clobber
+          else
+            gh release create "v$V" "hanip-korean-$V.apk" --title "한입 Korean $V" \
+              --notes "Open this page on your Android phone, tap **hanip-korean-$V.apk** to download, then open it to install. After installing, fixes and new content arrive inside the app automatically."
+          fi
