@@ -1,0 +1,40 @@
+name: Verify and publish APK
+
+# When a signed APK lands in dist/, check it with Google's apksigner and publish it as a release.
+on:
+  push:
+    branches: [main]
+    paths: ["dist/*.apk"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify signature
+        id: v
+        run: |
+          F=$(ls -t dist/hanip-korean-*.apk | head -1)
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --verbose --print-certs --min-sdk-version 24 "$F"
+          "$BT/aapt2" dump badging "$F" | head -4
+          V=$(basename "$F" .apk); V=${V#hanip-korean-}
+          echo "file=$F" >> "$GITHUB_OUTPUT"; echo "v=$V" >> "$GITHUB_OUTPUT"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=${{ steps.v.outputs.v }}; F=${{ steps.v.outputs.file }}
+          if gh release view "v$V" >/dev/null 2>&1; then
+            gh release upload "v$V" "$F" --clobber
+          else
+            gh release create "v$V" "$F" --latest --title "한입 Korean $V" --notes "**To install:** open this page on your Android phone, tap **$(basename "$F")**, then open the download. Android asks once to allow installs from your browser.
+
+          After installing, fixes and new content arrive inside the app automatically. No reinstalling."
+          fi

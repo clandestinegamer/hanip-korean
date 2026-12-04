@@ -15,7 +15,7 @@ download the `.apk`, and open it. Android will ask you to allow installs from yo
   To ship a fix: edit `src/`, run `python3 tools/build_web.py`, bump `version` in `web/version.json`, push.
 - **New APK (rare):** only needed when the Android shell in `android/` changes. Pushing builds an
   unsigned APK onto the `unsigned-build` pre-release; it is then signed with the release key (kept off
-  GitHub) by `tools/sign_apk.py`, published as a normal release, and checked by the Verify workflow. Raise `versionCode`/`versionName` in
+  GitHub) by `tools/sign_apk.py`, committed to `dist/`, and the release workflow verifies it with apksigner and publishes it. Raise `versionCode`/`versionName` in
   `android/app/build.gradle` first. If web content needs a newer shell, raise `SHELL_VERSION` in
   `MainActivity.java` and `minShell` in `web/version.json`.
 
