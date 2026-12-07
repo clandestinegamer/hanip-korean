@@ -71,6 +71,10 @@ nav.tabs a.on{color:var(--blue)}nav.tabs a.on b{color:var(--red)}
 .sc .kt{font-size:26px;display:block;margin-bottom:2px}.sc small{color:var(--mute);display:block;margin-bottom:10px}
 .sc .row{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:8px}
 .done{color:var(--grn);font-weight:600}
+.sc .ul{display:block;font-size:13px;color:var(--red);font-weight:600;margin-bottom:4px}
+.gram{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}.gram span{font-size:14px;padding:3px 10px;border-radius:999px;background:var(--card);border:1px solid var(--line)}.gram b{font-family:'Gowun Dodum',sans-serif;font-weight:400;margin-right:6px}
+.hero .gram span{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3)}
+.cult{margin:26px 0 0;padding:16px 18px;border-left:4px solid var(--yel);background:var(--card);border-radius:0 14px 14px 0}.cult p{margin:6px 0 0}
 .lvh{margin:26px 0 0;font-size:20px}.lvh span{color:var(--mute);font-weight:400;font-size:15px}
 </style>
 <main id="v-library">
@@ -93,7 +97,7 @@ input[type=text],select{font:inherit;font-size:16px;min-height:46px;width:100%;m
 <p class="lead">Claude writes a short story at your edge — mostly words you already know, plus a few new ones whose meaning the story makes clear. Pick something you actually care about; interest keeps you reading.</p>
 <div class="field"><span>Topic</span><div class="topics" id="topics"></div>
 <input type="text" id="topicTxt" placeholder="Or type your own, e.g. a professor's first day of class" style="margin-top:10px" maxlength="120"></div>
-<div class="field"><span>Level</span><select id="genLv"></select></div>
+<div class="field"><span>KIIP unit</span><select id="genLv"></select><p class="lead" style="margin:8px 0 0;font-size:14px">The story uses only grammar up to this unit and practises that unit's two grammar points.</p></div>
 <div class="field"><span>Length</span><div class="seg" id="genLen"><button data-n="6">Short</button><button data-n="10" class="on">Medium</button><button data-n="16">Long</button></div></div>
 <div class="field" id="keyBox" hidden><span>Your Anthropic API key</span><p class="lead" style="margin:0 0 8px">In the Android app, Claude writes stories through your own API key. It stays on this phone. Create one at <a href="https://console.anthropic.com/settings/keys">console.anthropic.com</a>.</p><input type="text" id="apiKey" placeholder="sk-ant-…" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
 <button class="pri" id="genBtn" style="min-height:52px;padding:0 26px">Write my story</button>
@@ -129,8 +133,8 @@ h3{font-size:20px;margin-top:30px}
 <div class="hyp">
 <div class="hy"><i style="background:#d23a2b">습</i><div><h3>Acquisition vs. learning</h3><p>Real ability comes from subconsciously picking a language up through meaningful use, not from consciously studying its rules.</p><p class="a">So 한입 is all stories and no drills. You read and listen for meaning; grammar is never the lesson.</p></div></div>
 <div class="hy"><i style="background:#f3b51b;color:#15181f">점</i><div><h3>The Monitor</h3><p>Learned rules only act as an editor, and only when you have time, attention on form and the rule itself.</p><p class="a">Word notes give meaning in context, not rules to memorise. Nothing asks you to produce perfect sentences.</p></div></div>
-<div class="hy"><i style="background:#2b8a57">순</i><div><h3>Natural order</h3><p>Grammar is acquired in a fairly predictable order that teaching can't rearrange.</p><p class="a">Levels move from everyday 해요 present tense to past tense, connectors, and finally written 한다 style — but you never have to "pass" a level.</p></div></div>
-<div class="hy"><i style="background:#3d6be0">i+1</i><div><h3>Input (i + 1)</h3><p>We acquire by understanding messages slightly beyond our current level.</p><p class="a">The app tracks the words you know and recommends stories where most of the text — ideally around 90–98% — is already familiar. New stories from Claude are written at exactly that edge.</p></div></div>
+<div class="hy"><i style="background:#2b8a57">순</i><div><h3>Natural order</h3><p>Grammar is acquired in a fairly predictable order that teaching can't rearrange.</p><p class="a">Stories follow the KIIP order: Hangul in Level 0, then the 18 units of 초급 1, each adding two grammar points on top of the last. You never have to "pass" a unit to move on.</p></div></div>
+<div class="hy"><i style="background:#3d6be0">i+1</i><div><h3>Input (i + 1)</h3><p>We acquire by understanding messages slightly beyond our current level.</p><p class="a">Each KIIP unit reuses the words and grammar of the units before it, so most of every new story is already familiar. The app tracks the words you know, and new stories from Claude stay within the grammar you've reached.</p></div></div>
 <div class="hy"><i style="background:#5b6272">편</i><div><h3>Affective filter</h3><p>Anxiety, boredom and low confidence block input from getting in.</p><p class="a">No scores, no streaks to break, no forced speaking. Tap any word as often as you like, and the English is always one tap away.</p></div></div>
 </div>
 <div class="note"><b>Speaking comes later, on its own.</b> Krashen argues output is the result of acquisition, not its cause. A "silent period" of lots of listening is normal — read and listen, and let speech emerge.</div>
@@ -177,28 +181,31 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const key=t=>String(t).replace(/[^가-힣0-9]/g,'');
 const pad=n=>String(n).padStart(2,'0');
 const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-const LV={1:'Starter',2:'Everyday',3:'Storyteller',4:'Written Korean'};
-const LVD={1:'short present-tense sentences',2:'past tense and simple links',3:'longer, connected stories',4:'newspaper and book style'};
+const LV={0:'기초 · Hangul',1:'초급 1 · Beginner 1'};
+const LVD={0:'letters, sounds and first words',1:'18 units, two grammar points each'};
 const ICON_PLAY='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>';
-let S={v:1,start:0,known:{},learn:{},done:{},days:{},font:26,en:false,rate:0.85};
+let S={v:1,track:'',known:{},learn:{},done:{},days:{},font:26,en:false,rate:0.85};
 const APP=!!(window.Android&&window.Android.speak);const WEBV=__WEBV__;let apiKey='';try{apiKey=localStorage.getItem('hanip_key')||''}catch(e){}
-let MY=[],libLv=0,cur=null,tapped=new Set(),selTok=null,playing=false,webQ=null,lastAct=0,secs=0;
+let MY=[],libLv=-1,cur=null,tapped=new Set(),selTok=null,playing=false,webQ=null,lastAct=0,secs=0;
 let db=null,docRef=null,tts=null,sample=null,saving=false,dirty=false;
 try{const l=JSON.parse(localStorage.getItem('hanip')||'null');if(l&&l.v)S=Object.assign(S,l);const m=JSON.parse(localStorage.getItem('hanip_my')||'[]');MY=m.map(norm).filter(Boolean)}catch(e){}
 
 const GL={};for(const k in G){const[l,m]=G[k].split('|');GL[l]=GL[l]||m}
 function toks(ko,wm){return ko.split(/\s+/).filter(Boolean).map(sur=>{const k=key(sur);let g=(wm&&wm[k])||null;if(!g&&G[k]){const p=G[k].split('|');g=[p[0],p[1]]}return{sur,k,l:g?g[0]:k,m:g?g[1]:''}})}
 function prep(st){st.sent.forEach(s=>s.t=toks(s.ko,s.wm));st.all=st.sent.flatMap(s=>s.t).filter(t=>t.k&&!/^\d+$/.test(t.k));return st}
-const BUILT=B.map(b=>prep({id:b.id,lv:b.lv,title:b.t,en:b.e,sent:b.s.map(([ko,en])=>({ko,en}))}));
-function norm(v){try{if(!v||!Array.isArray(v.s))return null;const sent=v.s.slice(0,30).filter(x=>x&&typeof x.ko==='string').map(x=>{const wm={};(Array.isArray(x.w)?x.w:[]).forEach(w=>{if(Array.isArray(w)&&w.length>=3)wm[key(w[0])]=[String(w[1]).slice(0,40),String(w[2]).slice(0,120)]});return{ko:x.ko.slice(0,300),en:String(x.en||'').slice(0,400),wm,w:x.w}});if(!sent.length)return null;return prep({id:String(v.id||('m'+Date.now())),lv:Math.min(4,Math.max(1,+v.lv||2)),title:String(v.title||'새 이야기').slice(0,60),en:String(v.en||'').slice(0,80),sent,mine:true,topic:String(v.topic||'').slice(0,120),ts:+v.ts||Date.now()})}catch(e){return null}}
-function raw(st){return{id:st.id,lv:st.lv,title:st.title,en:st.en,topic:st.topic,ts:st.ts,s:st.sent.map(s=>({ko:s.ko,en:s.en,w:s.w||[]}))}}
+const BUILT=B.map(b=>prep({id:b.id,lv:b.lv,u:b.u,g:b.g||[],c:b.c||'',drill:b.lv===0,title:b.t,en:b.e,sent:b.s.map(([ko,en])=>({ko,en}))}));
+const UNITS=BUILT.filter(s=>s.lv===1);
+const ulab=s=>s.mine?(s.u?'For you · '+s.u+'과':'Written for you'):s.lv===0?'Level 0 · lesson '+s.u:'Level 1 · '+s.u+'과';
+const gchips=s=>s.g&&s.g.length?`<div class="gram">${s.g.map(([f,m])=>`<span><b>${esc(f)}</b>${esc(m)}</span>`).join('')}</div>`:'';
+function norm(v){try{if(!v||!Array.isArray(v.s))return null;const sent=v.s.slice(0,30).filter(x=>x&&typeof x.ko==='string').map(x=>{const wm={};(Array.isArray(x.w)?x.w:[]).forEach(w=>{if(Array.isArray(w)&&w.length>=3)wm[key(w[0])]=[String(w[1]).slice(0,40),String(w[2]).slice(0,120)]});return{ko:x.ko.slice(0,300),en:String(x.en||'').slice(0,400),wm,w:x.w}});if(!sent.length)return null;return prep({id:String(v.id||('m'+Date.now())),lv:1,u:Math.min(18,Math.max(0,+v.u||0)),g:(UNITS.find(x=>x.u===+v.u)||{}).g||[],title:String(v.title||'새 이야기').slice(0,60),en:String(v.en||'').slice(0,80),sent,mine:true,topic:String(v.topic||'').slice(0,120),ts:+v.ts||Date.now()})}catch(e){return null}}
+function raw(st){return{id:st.id,lv:st.lv,u:st.u,title:st.title,en:st.en,topic:st.topic,ts:st.ts,s:st.sent.map(s=>({ko:s.ko,en:s.en,w:s.w||[]}))}}
 const all=()=>[...MY.slice().sort((a,b)=>b.ts-a.ts),...BUILT];
 function cov(st){if(!st.all.length)return 0;let k=0;for(const t of st.all)if(S.known[t.l])k++;return k/st.all.length}
 const nKnown=()=>Object.keys(S.known).length;
-function suggestLv(){const n=nKnown();if(n<40)return S.start||1;if(n<150)return Math.max(S.start||1,2);if(n<400)return Math.max(S.start||1,3);return 4}
-function recommend(){const un=all().filter(s=>!S.done[s.id]);if(!un.length)return null;if(nKnown()<15){const st=S.start||1;return un.filter(s=>!s.mine).sort((a,b)=>Math.abs(a.lv-st)-Math.abs(b.lv-st)||a.lv-b.lv)[0]||un[0]}let best=un[0],bs=-1;for(const s of un){const c=cov(s);const sc=(c>=.85&&c<=.98)?10+s.lv/10+(s.mine?.05:0):(5-s.lv)+c;if(sc>bs){bs=sc;best=s}}return best}
+function nextUnit(){const n=UNITS.find(s=>!S.done[s.id]);return n?n.u:18}
+function recommend(){const from=S.track==='1'?1:0;const n=BUILT.find(s=>s.lv>=from&&!S.done[s.id]);if(n)return n;return MY.slice().sort((a,b)=>b.ts-a.ts).find(s=>!S.done[s.id])||null}
 function stripe(c){return`<div class="stripe" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(c*100)}" aria-label="Familiar words"><i style="width:${Math.round(c*100)}%"></i></div>`}
-function famTxt(st){const c=cov(st);if(!nKnown())return st.all.length+' words';const nw=new Set(st.all.filter(t=>!S.known[t.l]).map(t=>t.l)).size;return Math.round(c*100)+'% familiar · '+nw+' new'}
+function famTxt(st){if(st.drill)return st.sent.length+' items to hear and read';const c=cov(st);if(!nKnown())return st.all.length+' words';const nw=new Set(st.all.filter(t=>!S.known[t.l]).map(t=>t.l)).size;return Math.round(c*100)+'% familiar · '+nw+' new'}
 
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,2600)}
 function save(){try{localStorage.setItem('hanip',JSON.stringify(S))}catch(e){}if(!docRef)return;dirty=true;if(!saving)flush()}
@@ -208,16 +215,16 @@ function saveMine(st){try{localStorage.setItem('hanip_my',JSON.stringify(MY.slic
 /* ---------- library ---------- */
 function renderLib(){
  const r=recommend(),h=$('#hero');
- if(!S.start&&!nKnown()){h.innerHTML=`<div class="lab">어서 오세요 — welcome</div><h1 class="big kt">한입</h1><div class="hsub">Korean, one bite of understandable input at a time. Where are you starting from?</div><div class="start">${[1,2,3,4].map(n=>`<button data-start="${n}">${n===1?'Total beginner':n===2?'I know some basics':n===3?'Intermediate':'Advanced'}</button>`).join('')}</div>`}
- else if(!r){h.innerHTML=`<div class="lab">All caught up</div><h1 class="big kt">다 읽었어요!</h1><div class="hsub">You've finished every story. Ask Claude for a new one at your level.</div><button class="pri go" data-go="new">Get a new story</button>`}
- else{const c=cov(r);h.innerHTML=`<div class="hcard"><div><div class="lab">${S.start&&!nKnown()?'Start here':'Next for you'} · Level ${r.lv} ${esc(LV[r.lv])}</div><h1 class="big kt">${esc(r.title)}</h1><div class="hsub">${esc(r.en)}</div><div class="meta"><span>${r.sent.length} sentences</span><span>${esc(famTxt(r))}</span>${r.mine?'<span>Written for you</span>':''}</div>${stripe(c)}<button class="pri go" data-open="${esc(r.id)}">Read &amp; listen</button></div><div class="saek" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>`}
- $('#lvchips').innerHTML=[0,1,2,3,4].map(n=>`<button data-lv="${n}" class="${libLv===n?'on':''}">${n?('Level '+n):'All levels'}</button>`).join('');
- const list=all().filter(s=>!libLv||s.lv===libLv);
+ if(!S.track){h.innerHTML=`<div class="lab">어서 오세요 — welcome</div><h1 class="big kt">한입</h1><div class="hsub">Korean through the KIIP course, one bite of understandable input at a time. Where are you starting from?</div><div class="start"><button data-start="0">Start with Hangul (Level 0)</button><button data-start="1">I can read Hangul (Level 1)</button></div>`}
+ else if(!r){h.innerHTML=`<div class="lab">All caught up</div><h1 class="big kt">다 읽었어요!</h1><div class="hsub">You've finished KIIP Level 0 and Level 1. Ask Claude for more stories on any unit.</div><button class="pri go" data-go="new">Get a new story</button>`}
+ else{const c=cov(r);h.innerHTML=`<div class="hcard"><div><div class="lab">Next for you · ${esc(ulab(r))}</div><h1 class="big kt">${esc(r.title)}</h1><div class="hsub">${esc(r.en)}</div>${gchips(r)}<div class="meta"><span>${esc(famTxt(r))}</span></div>${r.drill?'':stripe(c)}<button class="pri go" data-open="${esc(r.id)}">Read &amp; listen</button></div><div class="saek" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>`}
+ $('#lvchips').innerHTML=[[-1,'Everything'],[0,'Level 0 · 기초'],[1,'Level 1 · 초급 1']].map(([n,t])=>`<button data-lv="${n}" class="${libLv===n?'on':''}">${t}</button>`).join('');
+ const list=all().filter(s=>libLv<0||s.lv===libLv);
  const groups=[];if(list.some(s=>s.mine))groups.push(['Written for you','your own stories',list.filter(s=>s.mine)]);
- for(const n of [1,2,3,4]){const g=list.filter(s=>!s.mine&&s.lv===n);if(g.length)groups.push(['Level '+n+' · '+LV[n],LVD[n],g])}
+ for(const n of [0,1]){const g=list.filter(s=>!s.mine&&s.lv===n);if(g.length)groups.push(['Level '+n+' · '+LV[n],LVD[n],g])}
  $('#shelves').innerHTML=groups.map(([t,d,g])=>`<h2 class="lvh">${esc(t)} <span>${esc(d)}</span></h2><div class="grid">${g.map(card).join('')}</div>`).join('');
 }
-function card(s){const d=S.done[s.id];return`<button class="sc" data-open="${esc(s.id)}"><span class="kt">${esc(s.title)}</span><small>${esc(s.en)}</small>${stripe(cov(s))}<span class="row"><span>${esc(famTxt(s))}</span>${d?'<span class="done">Read ✓</span>':`<span>${s.sent.length} lines</span>`}</span></button>`}
+function card(s){const d=S.done[s.id];return`<button class="sc" data-open="${esc(s.id)}"><span class="ul">${esc(ulab(s))}${s.g&&s.g.length&&s.lv?' · '+esc(s.g.map(x=>x[0]).join(' · ')):''}</span><span class="kt">${esc(s.title)}</span><small>${esc(s.en)}</small>${s.drill?'':stripe(cov(s))}<span class="row"><span>${esc(famTxt(s))}</span>${d?'<span class="done">Read ✓</span>':`<span>${s.sent.length} lines</span>`}</span></button>`}
 
 /* ---------- reader ---------- */
 function openStory(id){cur=all().find(s=>s.id===id);if(!cur)return;tapped=new Set();selTok=null;secs=0;lastAct=Date.now();renderReader();$('#reader').hidden=false;$('#reader').scrollTop=0;document.body.style.overflow='hidden'}
@@ -225,15 +232,16 @@ function closeReader(){stopAudio();$('#reader').hidden=true;$('#sheet').hidden=t
 function wcls(t){return'w'+(S.known[t.l]?' k':'')+(S.learn[t.l]?' l':'')}
 function renderReader(){const st=cur;const fz=S.font;
  $('#reader').innerHTML=`<div class="rbar"><div class="wrap"><button data-act="back" aria-label="Back to library">← Back</button><span class="ttl kt">${esc(st.title)}</span><button class="play" data-act="all" id="playAll">${playing?'■ Stop':'▶ Listen'}</button><select id="rate" aria-label="Speed" style="width:auto;min-height:44px;background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.3)">${[[.7,'Slow'],[.85,'Easy'],[1,'Natural']].map(([v,n])=>`<option value="${v}" ${S.rate==v?'selected':''} style="color:#000">${n}</option>`).join('')}</select><button data-act="fs-" aria-label="Smaller text">A−</button><button data-act="fs+" aria-label="Larger text">A+</button><button data-act="en" aria-pressed="${S.en}">${S.en?'Hide English':'English'}</button></div></div>
- <div class="wrap"><div class="rhead"><div class="kt">${esc(st.title)}</div><p>${esc(st.en)} · Level ${st.lv} · tap any word for its meaning</p></div>
+ <div class="wrap"><div class="rhead"><div class="kt">${esc(st.title)}</div><p>${esc(st.en)} · ${esc(ulab(st))} · tap any word for its meaning</p>${gchips(st)}</div>
  ${st.sent.map((s,i)=>`<div class="sen" id="s${i}"><button class="sp" data-say="${i}" aria-label="Play sentence ${i+1}">${ICON_PLAY}</button><div><p class="ko" style="font-size:${fz}px">${s.t.map((t,j)=>t.k?`<span class="${wcls(t)}" data-i="${i}" data-j="${j}">${esc(t.sur)}</span>`:esc(t.sur)).join(' ')}</p>${S.en?`<p class="en">${esc(s.en)}</p>`:`<button class="mean" data-mean="${i}">meaning</button><p class="en" hidden>${esc(s.en)}</p>`}</div></div>`).join('')}
+ ${st.c?`<div class="cult"><b>Culture note</b><p>${esc(st.c)}</p></div>`:''}
  <div class="fin"><h3>Finished reading?</h3><div>How much of the story did you follow? There's no wrong answer — it just helps pick your next one.</div><div class="opts"><button data-fin="3">Almost all of it</button><button data-fin="2">Most of it</button><button data-fin="1">Only some</button></div>${st.mine?'<div style="margin-top:16px"><button data-act="del" id="delBtn">Delete this story</button></div>':''}</div></div>`;
  $('#rate').onchange=e=>{S.rate=+e.target.value;save()};
 }
 function showSheet(i,j){const t=cur.sent[i].t[j];selTok=t;document.querySelectorAll('.w.sel').forEach(e=>e.classList.remove('sel'));const el=document.querySelector(`.w[data-i="${i}"][data-j="${j}"]`);if(el)el.classList.add('sel');
- if(!tapped.has(t.l)){tapped.add(t.l);S.learn[t.l]=(S.learn[t.l]||0)+1;delete S.known[t.l];save();document.querySelectorAll('.w').forEach(e=>{const tt=cur.sent[e.dataset.i].t[e.dataset.j];if(tt.l===t.l){e.classList.add('l');e.classList.remove('k')}})}
+ if(!cur.drill&&!tapped.has(t.l)){tapped.add(t.l);S.learn[t.l]=(S.learn[t.l]||0)+1;delete S.known[t.l];save();document.querySelectorAll('.w').forEach(e=>{const tt=cur.sent[e.dataset.i].t[e.dataset.j];if(tt.l===t.l){e.classList.add('l');e.classList.remove('k')}})}
  const sh=$('#sheet');sh.innerHTML=`<div class="wrap"><div><div class="kt">${esc(t.k)}</div><div class="lm">from <span class="kt">${esc(t.l)}</span></div></div><button data-act="x" aria-label="Close">✕</button><div class="gl">${esc(t.m||'No note for this word — the sentence meaning may help.')}</div><div class="acts"><button data-act="sayw">${ICON_PLAY} Hear it</button><button data-act="knew">I knew this one</button></div></div>`;sh.hidden=false;say(t.k)}
-function finish(r){for(const t of cur.all){if(!tapped.has(t.l)){S.known[t.l]=1;delete S.learn[t.l]}}S.done[cur.id]={r,t:Date.now()};save();const msg=r===1?'Thanks — next time we\'ll suggest something a little easier.':'Nice. '+nKnown()+' words you know now.';closeReader();toast(msg);location.hash='#library';window.scrollTo(0,0)}
+function finish(r){if(!cur.drill)for(const t of cur.all){if(!tapped.has(t.l)){S.known[t.l]=1;delete S.learn[t.l]}}S.done[cur.id]={r,t:Date.now()};save();const msg=r===1?'Thanks — next time we\'ll suggest something a little easier.':cur.drill?'Nice. On to the next lesson.':'Nice. '+nKnown()+' words you know now.';closeReader();toast(msg);location.hash='#library';window.scrollTo(0,0)}
 
 /* ---------- audio ---------- */
 function hl(i){document.querySelectorAll('.sen.cur').forEach(e=>e.classList.remove('cur'));const e=$('#s'+i);if(e){e.classList.add('cur');e.scrollIntoView({block:'center',behavior:'smooth'})}}
@@ -251,26 +259,28 @@ setInterval(()=>{if(!cur||document.hidden)return;if(!playing&&Date.now()-lastAct
 const TOPICS=[['일상','daily life'],['음식','food and cooking'],['여행','travel in Korea'],['한국 문화','Korean culture and holidays'],['직장','work and the office'],['가족','family'],['자연','nature and seasons'],['쇼핑','shopping'],['대학교','university life'],['건강','health and exercise']];
 let topic=TOPICS[0][1],genLen=10,genCtl=null;
 function renderNew(){$('#topics').innerHTML=TOPICS.map(([k,e])=>`<button data-topic="${esc(e)}" class="${topic===e&&!$('#topicTxt').value?'on':''}"><span class="kt">${k}</span> · ${esc(e.split(' ')[0])}</button>`).join('');
- const sl=$('#genLv');const lv=+sl.value||suggestLv();sl.innerHTML=[1,2,3,4].map(n=>`<option value="${n}" ${n===lv?'selected':''}>Level ${n} · ${LV[n]} — ${LVD[n]}</option>`).join('');
+ const sl=$('#genLv');const uu=+sl.value||nextUnit();sl.innerHTML=UNITS.map(s=>`<option value="${s.u}" ${s.u===uu?'selected':''}>${s.u}과 · ${esc(s.title)} — ${esc(s.g.map(x=>x[0]).join(', '))}</option>`).join('');
  const kb=$('#keyBox');kb.hidden=!(APP&&!sample);
  if(APP&&!sample){$('#apiKey').value=apiKey;$('#genBtn').disabled=!apiKey}
  else if(!sample){$('#genBtn').disabled=true;const o=$('#genOut');o.hidden=false;o.textContent=window.claude?'Connecting to Claude…':'Story writing needs Claude. Open this app on claude.ai while signed in to use it.'}
  const m=MY.slice().sort((a,b)=>b.ts-a.ts);$('#mineList').innerHTML=m.length?`<h3>Your stories</h3><div class="grid">${m.map(card).join('')}</div>`:''}
 async function viaApi(prompt,signal){const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal,headers:{'content-type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:6000,messages:[{role:'user',content:prompt}]})});if(r.status===401||r.status===403)throw{code:'badkey'};if(r.status===429||r.status===529)throw{code:'rate_limited'};if(!r.ok)throw{code:'http'};const j=await r.json();const t=(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('');return JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1))}
-async function generate(){if(!sample&&!(APP&&apiKey))return;const lv=+$('#genLv').value||1;const tp=($('#topicTxt').value.trim()||topic).slice(0,120);const o=$('#genOut');o.hidden=false;o.textContent='Writing your story… this takes about half a minute.';$('#genBtn').disabled=true;
- const known=Object.keys(S.known).slice(-300).join(', ');const LVP={1:'absolute beginner: very short sentences (3–6 words), present tense 해요체 only, concrete high-frequency words',2:'beginner: short sentences in 해요체, present and past tense, simple links like 그리고, 그래서, -고, -지만, -아서/어서',3:'intermediate: natural 해요체 narrative with -면, -는데, -기 때문에, -(으)ㄹ 거예요, simple quoted speech',4:'upper-intermediate: written 한다체 like a short magazine or encyclopedia piece'};
+async function generate(){if(!sample&&!(APP&&apiKey))return;const lv=1,un=+$('#genLv').value||1;const unit=UNITS.find(s=>s.u===un);const upto=UNITS.filter(s=>s.u<=un).map(s=>s.u+'과 '+s.g.map(x=>x[0]).join(', ')).join('; ');const tp=($('#topicTxt').value.trim()||topic).slice(0,120);const o=$('#genOut');o.hidden=false;o.textContent='Writing your story… this takes about half a minute.';$('#genBtn').disabled=true;
+ const known=Object.keys(S.known).slice(-300).join(', ');
  const prompt=`You write comprehensible input for an adult learner of Korean, following Stephen Krashen's i+1 idea: the learner should understand almost everything from words they know plus context.
-Write one short, interesting, natural story in Korean about: ${tp}.
-Level: ${LVP[lv]}.
+The learner follows KIIP (Korea Immigration and Integration Program), textbook 한국어와 한국문화 초급 1, and has reached unit ${un}: "${unit?unit.title:''}" (${unit?unit.en:''}).
+Grammar taught so far, by unit: ${upto}.
+Use ONLY grammar from that list plus fixed everyday expressions. Use this unit's grammar (${unit?unit.g.map(x=>x[0]+' = '+x[1]).join('; '):''}) naturally several times. Use 해요체 (or -습니다 where the unit teaches it). Keep sentences short.
+Write one short, interesting, natural story in Korean about: ${tp}. Life in Korea as an immigrant, worker, student or family member is a good setting.
 Length: exactly ${genLen} sentences, forming a coherent story with a small point or twist.
-${known?`Words the learner already knows (dictionary forms): ${known}.\nBuild the story mostly from these and very common words. Introduce at most ${lv<3?4:6} new words, and make each one guessable from context or repetition.`:'The learner knows almost no Korean yet: keep vocabulary extremely common and repeat key words.'}
-Use correct standard Korean spelling and spacing. No romanization in the Korean text.
+${known?`Words the learner already knows (dictionary forms): ${known}.\nBuild the story mostly from these and very common words. Introduce at most 5 new words, and make each one guessable from context or repetition.`:'Keep vocabulary very common and repeat key words.'}
+Use correct standard Korean spelling and spacing. Write times in Hangul (세 시), dates with digits (5월 5일). No romanization in the Korean text.
 Return ONLY a JSON object, no prose, in this shape:
 {"title":"short Korean title","en":"English title","s":[{"ko":"Korean sentence","en":"natural English translation","w":[["word as written, punctuation removed","dictionary form","short English meaning in this context, noting particles like (object) or (topic)"]]}]}
 "w" must list every space-separated word of "ko", in order.`;
  genCtl=new AbortController();
  try{let v;if(!sample)v=await viaApi(prompt,genCtl.signal);else if(typeof sample.json==='function')v=await sample.json(prompt,{modelTier:'default',signal:genCtl.signal});else{const r=await sample(prompt,{modelTier:'default',signal:genCtl.signal});const t=r.text||'';v=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1))}
-  const st=norm(Object.assign({},v,{id:'m'+Date.now(),lv,topic:tp,ts:Date.now()}));if(!st)throw{code:'bad'};
+  const st=norm(Object.assign({},v,{id:'m'+Date.now(),lv,u:un,topic:tp,ts:Date.now()}));if(!st)throw{code:'bad'};
   MY.unshift(st);saveMine(st);o.textContent='';o.hidden=true;renderNew();openStory(st.id)}
  catch(e){o.textContent=e&&e.code==='not_granted'?'Story writing was turned off for this page.':e&&e.code==='rate_limited'?'Claude is busy right now — try again in a minute.':e&&e.code==='badkey'?'That API key was refused. Check it and try again.':e instanceof TypeError?'Couldn\'t reach Claude. Are you online?':'That story didn\'t come out right. Please try again.';if(e&&e.code==='not_granted'){sample=null}}
  finally{$('#genBtn').disabled=!(sample||(APP&&apiKey))}}
@@ -296,7 +306,7 @@ function renderAll(){route()}
 window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-open],[data-start],[data-go],[data-lv],[data-topic],[data-act],[data-say],[data-mean],[data-fin],[data-sayl],#ttsSet,#updChk,.w,#genBtn,#genLen button,#reset,#rYes,#rNo,#bkCopy,#bkLoad,#updBtn');if(!b)return;lastAct=Date.now();const D=b.dataset;
  if(D.open)return openStory(D.open);
- if(D.start){S.start=+D.start;save();return renderLib()}
+ if(D.start!==undefined){S.track=D.start;save();return renderLib()}
  if(D.go){location.hash='#'+D.go;return}
  if(D.lv!==undefined){libLv=+D.lv;return renderLib()}
  if(D.topic){topic=D.topic;$('#topicTxt').value='';return renderNew()}
@@ -314,7 +324,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-open],[dat
  if(b.id==='bkLoad'){try{const o=JSON.parse($('#bkTxt').value.trim());if(!o||o.hanip!==1||!o.S||!o.S.v)throw 0;S=Object.assign(S,o.S);save();const ids=new Set(MY.map(s=>s.id));for(const r of (o.my||[])){const st=norm(r);if(st&&!ids.has(st.id)){MY.push(st);saveMine(st)}}renderProgress();toast('Progress restored')}catch(_){toast('That doesn\'t look like a backup code')}return}
  if(b.id==='reset'){$('#rconf').hidden=false;return}
  if(b.id==='rNo'){$('#rconf').hidden=true;return}
- if(b.id==='rYes'){S=Object.assign(S,{start:0,known:{},learn:{},done:{},days:{}});save();renderProgress();return toast('Progress reset')}
+ if(b.id==='rYes'){S=Object.assign(S,{track:'',known:{},learn:{},done:{},days:{}});save();renderProgress();return toast('Progress reset')}
  const a=D.act;
  if(a==='back')return closeReader();
  if(a==='all')return playAll();
@@ -345,7 +355,7 @@ if(window.claude&&typeof window.claude.use==='function'){
   if(snap.exists){const r=snap.data()||{};S=Object.assign({},S,r,{known:Object.assign({},S.known,r.known),done:Object.assign({},S.done,r.done),learn:Object.assign({},r.learn),days:Object.assign({},S.days,r.days)})}
   docRef=ref;$('#sync').textContent='Synced to your account';
   try{localStorage.setItem('hanip',JSON.stringify(S))}catch(e){}
-  if(!snap.exists&&(nKnown()||S.start))save();
+  if(!snap.exists&&(nKnown()||S.track))save();
   const q=await Promise.race([ref.collection('stories').get(),timeout]);const ids=new Set(MY.map(s=>s.id));
   for(const x of q.docs){const st=norm(x.data());if(st&&!ids.has(st.id))MY.push(st)}
   if(!cur)renderAll()}catch(e){}})();

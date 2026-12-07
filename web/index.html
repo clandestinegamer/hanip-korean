@@ -71,6 +71,10 @@ nav.tabs a.on{color:var(--blue)}nav.tabs a.on b{color:var(--red)}
 .sc .kt{font-size:26px;display:block;margin-bottom:2px}.sc small{color:var(--mute);display:block;margin-bottom:10px}
 .sc .row{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:8px}
 .done{color:var(--grn);font-weight:600}
+.sc .ul{display:block;font-size:13px;color:var(--red);font-weight:600;margin-bottom:4px}
+.gram{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}.gram span{font-size:14px;padding:3px 10px;border-radius:999px;background:var(--card);border:1px solid var(--line)}.gram b{font-family:'Gowun Dodum',sans-serif;font-weight:400;margin-right:6px}
+.hero .gram span{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3)}
+.cult{margin:26px 0 0;padding:16px 18px;border-left:4px solid var(--yel);background:var(--card);border-radius:0 14px 14px 0}.cult p{margin:6px 0 0}
 .lvh{margin:26px 0 0;font-size:20px}.lvh span{color:var(--mute);font-weight:400;font-size:15px}
 </style>
 <main id="v-library">
@@ -93,7 +97,7 @@ input[type=text],select{font:inherit;font-size:16px;min-height:46px;width:100%;m
 <p class="lead">Claude writes a short story at your edge — mostly words you already know, plus a few new ones whose meaning the story makes clear. Pick something you actually care about; interest keeps you reading.</p>
 <div class="field"><span>Topic</span><div class="topics" id="topics"></div>
 <input type="text" id="topicTxt" placeholder="Or type your own, e.g. a professor's first day of class" style="margin-top:10px" maxlength="120"></div>
-<div class="field"><span>Level</span><select id="genLv"></select></div>
+<div class="field"><span>KIIP unit</span><select id="genLv"></select><p class="lead" style="margin:8px 0 0;font-size:14px">The story uses only grammar up to this unit and practises that unit's two grammar points.</p></div>
 <div class="field"><span>Length</span><div class="seg" id="genLen"><button data-n="6">Short</button><button data-n="10" class="on">Medium</button><button data-n="16">Long</button></div></div>
 <div class="field" id="keyBox" hidden><span>Your Anthropic API key</span><p class="lead" style="margin:0 0 8px">In the Android app, Claude writes stories through your own API key. It stays on this phone. Create one at <a href="https://console.anthropic.com/settings/keys">console.anthropic.com</a>.</p><input type="text" id="apiKey" placeholder="sk-ant-…" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
 <button class="pri" id="genBtn" style="min-height:52px;padding:0 26px">Write my story</button>
@@ -129,8 +133,8 @@ h3{font-size:20px;margin-top:30px}
 <div class="hyp">
 <div class="hy"><i style="background:#d23a2b">습</i><div><h3>Acquisition vs. learning</h3><p>Real ability comes from subconsciously picking a language up through meaningful use, not from consciously studying its rules.</p><p class="a">So 한입 is all stories and no drills. You read and listen for meaning; grammar is never the lesson.</p></div></div>
 <div class="hy"><i style="background:#f3b51b;color:#15181f">점</i><div><h3>The Monitor</h3><p>Learned rules only act as an editor, and only when you have time, attention on form and the rule itself.</p><p class="a">Word notes give meaning in context, not rules to memorise. Nothing asks you to produce perfect sentences.</p></div></div>
-<div class="hy"><i style="background:#2b8a57">순</i><div><h3>Natural order</h3><p>Grammar is acquired in a fairly predictable order that teaching can't rearrange.</p><p class="a">Levels move from everyday 해요 present tense to past tense, connectors, and finally written 한다 style — but you never have to "pass" a level.</p></div></div>
-<div class="hy"><i style="background:#3d6be0">i+1</i><div><h3>Input (i + 1)</h3><p>We acquire by understanding messages slightly beyond our current level.</p><p class="a">The app tracks the words you know and recommends stories where most of the text — ideally around 90–98% — is already familiar. New stories from Claude are written at exactly that edge.</p></div></div>
+<div class="hy"><i style="background:#2b8a57">순</i><div><h3>Natural order</h3><p>Grammar is acquired in a fairly predictable order that teaching can't rearrange.</p><p class="a">Stories follow the KIIP order: Hangul in Level 0, then the 18 units of 초급 1, each adding two grammar points on top of the last. You never have to "pass" a unit to move on.</p></div></div>
+<div class="hy"><i style="background:#3d6be0">i+1</i><div><h3>Input (i + 1)</h3><p>We acquire by understanding messages slightly beyond our current level.</p><p class="a">Each KIIP unit reuses the words and grammar of the units before it, so most of every new story is already familiar. The app tracks the words you know, and new stories from Claude stay within the grammar you've reached.</p></div></div>
 <div class="hy"><i style="background:#5b6272">편</i><div><h3>Affective filter</h3><p>Anxiety, boredom and low confidence block input from getting in.</p><p class="a">No scores, no streaks to break, no forced speaking. Tap any word as often as you like, and the English is always one tap away.</p></div></div>
 </div>
 <div class="note"><b>Speaking comes later, on its own.</b> Krashen argues output is the result of acquisition, not its cause. A "silent period" of lots of listening is normal — read and listen, and let speech emerge.</div>
@@ -168,135 +172,408 @@ h3{font-size:20px;margin-top:30px}
 <div class="upd" id="upd" hidden><span>A new version of the app is ready.</span><button id="updBtn" class="pri">Reload</button></div>
 
 <script>
+/* KIIP-aligned content. Level 0 follows the 기초 course (vowels and consonants, final
+   consonants, useful words and expressions). Level 1 follows the 18 units of 초급 1: each story
+   is original, built on that unit's topic and two grammar points, and only uses grammar from
+   that unit or earlier ones. */
 const B=[
-{id:"b1",lv:1,t:"나의 하루",e:"My day",s:[
-["저는 민수예요.","I'm Minsu."],
-["저는 학생이에요.","I'm a student."],
-["아침에 일어나요.","I get up in the morning."],
-["물을 마셔요.","I drink water."],
-["밥을 먹어요.","I eat breakfast."],
-["학교에 가요.","I go to school."],
-["학교에서 친구를 만나요.","At school I meet a friend."],
-["친구 이름은 지우예요.","My friend's name is Jiwoo."],
-["우리는 같이 공부해요.","We study together."],
-["저녁에 집에 와요.","In the evening I come home."],
-["저는 피곤해요.","I'm tired."],
-["그래도 행복해요.","But I'm still happy."]]},
-{id:"b2",lv:1,t:"고양이 나비",e:"Nabi the cat",s:[
-["우리 집에 고양이가 있어요.","There's a cat in our house."],
-["고양이 이름은 나비예요.","The cat's name is Nabi."],
-["나비는 작아요.","Nabi is small."],
-["나비는 하얀색이에요.","Nabi is white."],
-["나비는 생선을 좋아해요.","Nabi likes fish."],
-["나비는 물을 싫어해요.","Nabi hates water."],
-["아침에 나비는 창문 앞에 앉아요.","In the morning Nabi sits in front of the window."],
-["밖에 새가 있어요.","There's a bird outside."],
-["나비는 새를 봐요.","Nabi watches the bird."],
-["새가 날아가요.","The bird flies away."],
-["나비는 다시 자요.","Nabi goes back to sleep."]]},
-{id:"b3",lv:1,t:"카페에서",e:"At the café",s:[
-["오늘은 토요일이에요.","Today is Saturday."],
-["저는 카페에 가요.","I go to a café."],
-["카페는 집 근처에 있어요.","The café is near my house."],
-["\"어서 오세요!\"","\"Welcome!\""],
-["\"아이스 아메리카노 한 잔 주세요.\"","\"One iced americano, please.\""],
-["\"사천오백 원이에요.\"","\"That's 4,500 won.\""],
-["저는 카드로 계산해요.","I pay by card."],
-["커피가 정말 맛있어요.","The coffee is really good."],
-["저는 창가에 앉아요.","I sit by the window."],
-["그리고 책을 읽어요.","And I read a book."]]},
-{id:"b4",lv:2,t:"시장에 갔어요",e:"I went to the market",s:[
-["어제 엄마하고 시장에 갔어요.","Yesterday I went to the market with Mom."],
-["시장에는 사람이 많았어요.","There were lots of people at the market."],
-["우리는 사과하고 배를 샀어요.","We bought apples and pears."],
-["사과는 아주 빨갛고 달았어요.","The apples were very red and sweet."],
-["과일 가게 아저씨가 친절했어요.","The man at the fruit stall was kind."],
-["아저씨가 귤을 하나 더 줬어요.","He gave us one extra tangerine."],
-["그다음에 떡볶이를 먹었어요.","After that we ate tteokbokki."],
-["떡볶이는 맵지만 맛있었어요.","The tteokbokki was spicy but delicious."],
-["집에 와서 과일을 씻었어요.","We came home and washed the fruit."],
-["정말 즐거운 하루였어요.","It was a really fun day."]]},
-{id:"b5",lv:2,t:"비 오는 날",e:"A rainy day",s:[
-["아침부터 비가 왔어요.","It rained from the morning."],
-["저는 우산이 없었어요.","I didn't have an umbrella."],
-["그래서 편의점에서 우산을 샀어요.","So I bought one at a convenience store."],
-["버스 정류장에서 버스를 기다렸어요.","I waited for the bus at the bus stop."],
-["버스가 늦게 왔어요.","The bus came late."],
-["회사에 십 분 늦었어요.","I was ten minutes late for work."],
-["팀장님은 괜찮다고 했어요.","My team leader said it was okay."],
-["점심에는 동료들하고 칼국수를 먹었어요.","At lunch I had kalguksu with my coworkers."],
-["비 오는 날에는 따뜻한 국수가 최고예요.","On rainy days, warm noodles are the best."],
-["퇴근할 때 비가 그쳤어요.","When I left work, the rain stopped."]]},
-{id:"b6",lv:2,t:"새 취미",e:"A new hobby",s:[
-["요즘 저는 요리를 배워요.","These days I'm learning to cook."],
-["일주일에 한 번 요리 학원에 가요.","Once a week I go to a cooking class."],
-["지난주에는 김치찌개를 만들었어요.","Last week we made kimchi stew."],
-["처음에는 너무 짰어요.","At first it was too salty."],
-["선생님이 물을 더 넣으라고 했어요.","The teacher told me to add more water."],
-["두 번째에는 맛이 좋았어요.","The second time it tasted good."],
-["주말에 가족한테 요리해 줬어요.","On the weekend I cooked for my family."],
-["아내가 맛있다고 웃었어요.","My wife smiled and said it was delicious."],
-["요리는 어렵지만 재미있어요.","Cooking is hard, but it's fun."]]},
-{id:"b7",lv:3,t:"대구의 여름",e:"Summer in Daegu",s:[
-["대구는 한국에서 제일 더운 도시 중 하나예요.","Daegu is one of the hottest cities in Korea."],
-["여름에는 기온이 삼십오 도까지 올라가요.","In summer the temperature climbs to 35 degrees."],
-["그래서 사람들은 대구를 \"대프리카\"라고 불러요.","So people call Daegu \"Daefrica.\""],
-["대구와 아프리카를 합친 말이에요.","It's a word that combines Daegu and Africa."],
-["날씨가 너무 더우면 저는 밖에 나가지 않아요.","When it's too hot, I don't go outside."],
-["대신 시원한 카페에서 책을 읽거나 영화를 봐요.","Instead I read or watch a movie in a cool café."],
-["저녁이 되면 조금 시원해져요.","When evening comes, it gets a little cooler."],
-["그때 강변을 따라 산책하는 사람이 많아요.","Then lots of people walk along the riverside."],
-["여름은 힘들지만 복숭아가 정말 맛있어요.","Summer is tough, but the peaches are really good."],
-["다음 주에는 친구들과 계곡에 갈 거예요.","Next week I'm going to a mountain stream with friends."]]},
-{id:"b8",lv:3,t:"길을 잃었어요",e:"I got lost",s:[
-["지난 주말에 처음으로 부산에 갔어요.","Last weekend I went to Busan for the first time."],
-["바다를 보고 싶었기 때문에 해운대로 갔어요.","I wanted to see the sea, so I went to Haeundae."],
-["그런데 지하철역에서 나와서 길을 잃었어요.","But after leaving the subway station, I got lost."],
-["휴대폰 배터리도 다 떨어졌어요.","My phone battery had died, too."],
-["그래서 지나가는 할머니께 길을 물어봤어요.","So I asked a passing grandmother for directions."],
-["할머니는 웃으면서 \"저쪽으로 쭉 가면 돼요\"라고 말씀하셨어요.","She smiled and said, \"Just go straight that way.\""],
-["오 분쯤 걸으니까 파란 바다가 보였어요.","After walking about five minutes, I could see the blue sea."],
-["길을 잃어서 조금 무서웠지만 좋은 경험이었어요.","Getting lost was a little scary, but it was a good experience."]]},
-{id:"b9",lv:3,t:"한국어 공부",e:"Studying Korean",s:[
-["저는 한국에 산 지 몇 년 됐는데 한국어를 아직 잘 못해요.","I've lived in Korea for a few years, but I still can't speak Korean well."],
-["예전에는 문법책만 열심히 공부했어요.","Before, I only studied grammar books hard."],
-["규칙은 많이 알았지만 대화는 어려웠어요.","I knew lots of rules, but conversation was hard."],
-["요즘은 방법을 바꿨어요.","These days I've changed my method."],
-["쉬운 이야기를 많이 읽고 많이 들어요.","I read and listen to lots of easy stories."],
-["모르는 단어가 조금 있어도 괜찮아요.","It's fine if there are a few words I don't know."],
-["이야기를 이해하면 단어는 자연스럽게 기억나요.","When I understand the story, the words stick naturally."],
-["말하기는 서두르지 않아요.","I don't rush speaking."],
-["충분히 들으면 말은 저절로 나올 거예요.","If I listen enough, speech will come on its own."]]},
-{id:"b10",lv:4,t:"한글의 탄생",e:"The birth of Hangul",s:[
-["한글은 1443년에 세종대왕이 만들었다.","Hangul was created by King Sejong the Great in 1443."],
-["그 당시 백성들은 한자를 읽고 쓰기가 어려웠다.","At the time, ordinary people found Chinese characters hard to read and write."],
-["세종대왕은 백성들이 쉽게 배울 수 있는 글자를 원했다.","King Sejong wanted letters the people could learn easily."],
-["그래서 소리의 원리에 따라 새로운 문자를 만들었다.","So he created a new script based on the principles of sound."],
-["자음은 발음할 때 입과 혀의 모양을 본떠 만들었다.","The consonants copy the shape of the mouth and tongue as each sound is made."],
-["모음은 하늘, 땅, 사람을 나타내는 점과 선으로 이루어져 있다.","The vowels are built from dots and lines standing for heaven, earth and people."],
-["지혜로운 사람은 아침이 끝나기 전에 깨우치고, 어리석은 사람도 열흘이면 배울 수 있다는 말이 있다.","It's said a wise person can grasp it before the morning is over, and even a foolish one can learn it in ten days."],
-["오늘날 한국 사람들은 10월 9일을 한글날로 기념한다.","Today Koreans celebrate October 9 as Hangul Day."]]},
-{id:"b11",lv:4,t:"김장",e:"Kimjang",s:[
-["매년 늦가을이 되면 한국의 많은 가정에서 김장을 한다.","Every year in late autumn, many Korean households make kimjang."],
-["김장은 겨울 동안 먹을 김치를 한꺼번에 담그는 일이다.","Kimjang is making all the kimchi for the winter at once."],
-["배추를 소금에 절이고, 고춧가루와 마늘, 젓갈 등으로 양념을 만든다.","Cabbages are salted, and a seasoning is made from chili powder, garlic, salted seafood and more."],
-["이 일은 혼자 하기 힘들기 때문에 가족과 이웃이 함께 모인다.","It's hard to do alone, so family and neighbors gather together."],
-["일을 마친 후에는 갓 만든 김치에 수육을 싸 먹는 것이 큰 즐거움이다.","After the work, wrapping boiled pork in fresh kimchi is a big treat."],
-["김장 문화는 2013년 유네스코 인류무형문화유산에 등재되었다.","Kimjang culture was added to UNESCO's Intangible Cultural Heritage list in 2013."],
-["요즘은 김치를 사 먹는 집도 늘었지만, 김장은 여전히 나눔의 의미를 담고 있다.","More homes buy kimchi now, but kimjang still carries the meaning of sharing."]]}
+{id:"k0-1",lv:0,u:1,t:"모음 Ⅰ",e:"Simple vowels",g:[["ㅏ ㅓ ㅗ ㅜ ㅡ ㅣ ㅐ ㅔ","the simple vowels"]],c:"Hangul was created by King Sejong in 1443 and announced in 1446. Korea celebrates it every year on October 9, Hangul Day. A syllable that starts with a vowel is written with a silent ㅇ in front: 아, 오, 이.",s:[
+["아 어 오 우","ㅏ a · ㅓ eo · ㅗ o · ㅜ u"],
+["으 이","ㅡ eu · ㅣ i"],
+["애 에","ㅐ ae · ㅔ e — today they sound almost the same"],
+["아 아 아","a, a, a — mouth open wide"],
+["어 오 어 오","eo, o — ㅓ is open and relaxed, ㅗ is rounded"],
+["우 으 우 으","u, eu — ㅜ has rounded lips, ㅡ has flat lips"],
+["아이","a child"],
+["오이","a cucumber"],
+["이","a tooth; two"],
+["오","five"],
+["아우","a younger sibling (old-fashioned word)"],
+["아이 오이","a child, a cucumber"]]},
+{id:"k0-2",lv:0,u:2,t:"자음 Ⅰ",e:"Basic consonants",g:[["ㄱ ㄴ ㄷ ㄹ ㅁ ㅂ ㅅ ㅇ ㅈ ㅎ","basic consonants"]],c:"The consonant shapes copy the mouth: ㄱ and ㄴ show the tongue, ㅁ shows the closed lips, ㅅ shows the teeth and ㅇ shows the throat.",s:[
+["가 나 다 라 마","ga · na · da · ra · ma"],
+["바 사 아 자 하","ba · sa · a · ja · ha"],
+["고 노 도 로 모","go · no · do · ro · mo"],
+["보 소 오 조 호","bo · so · o · jo · ho"],
+["나비","a butterfly"],
+["바다","the sea"],
+["모자","a hat"],
+["하마","a hippo"],
+["다리","a leg; a bridge"],
+["머리","a head; hair"],
+["가수","a singer"],
+["나무","a tree"],
+["라디오","a radio"],
+["바나나","a banana"],
+["고기","meat"],
+["두부","tofu"],
+["지도","a map"],
+["어머니","a mother"],
+["아버지","a father"]]},
+{id:"k0-3",lv:0,u:3,t:"자음 Ⅱ",e:"Strong and tense consonants",g:[["ㅋ ㅌ ㅍ ㅊ","with a puff of air"],["ㄲ ㄸ ㅃ ㅆ ㅉ","tense, no air"]],c:"Korean has three kinds of similar consonants: plain (가), aspirated with a puff of air (카) and tense with tight muscles (까). Hold a tissue in front of your mouth: it should only move for 카.",s:[
+["가 카 까","ga · ka (air) · kka (tense)"],
+["다 타 따","da · ta · tta"],
+["바 파 빠","ba · pa · ppa"],
+["자 차 짜","ja · cha · jja"],
+["사 싸","sa · ssa"],
+["코","a nose"],
+["차","a car; tea"],
+["기차","a train"],
+["치마","a skirt"],
+["포도","grapes"],
+["토마토","a tomato"],
+["커피","coffee"],
+["피자","pizza"],
+["아빠","dad"],
+["오빠","older brother (said by a woman)"],
+["토끼","a rabbit"],
+["까치","a magpie"],
+["아저씨","a man; mister"],
+["비싸요","It's expensive."],
+["짜요","It's salty."]]},
+{id:"k0-4",lv:0,u:4,t:"모음 Ⅱ",e:"Combined vowels",g:[["ㅑ ㅕ ㅛ ㅠ ㅒ ㅖ","add a y sound"],["ㅘ ㅝ ㅙ ㅞ ㅚ ㅟ ㅢ","add a w sound, or ㅡ+ㅣ"]],c:"An extra short stroke adds a y sound: ㅏ a becomes ㅑ ya. Joining ㅗ or ㅜ with another vowel adds a w sound: ㅗ+ㅏ = ㅘ wa.",s:[
+["야 여 요 유","ya · yeo · yo · yu"],
+["얘 예","yae · ye"],
+["와 워","wa · wo"],
+["왜 웨 외","wae · we · oe — all three sound like 'we'"],
+["위 의","wi · ui"],
+["우유","milk"],
+["여우","a fox"],
+["야구","baseball"],
+["요리","cooking"],
+["교수","a professor"],
+["시계","a clock; a watch"],
+["사과","an apple"],
+["과자","snacks, crackers"],
+["돼지","a pig"],
+["회사","a company"],
+["귀","an ear"],
+["의사","a doctor"],
+["의자","a chair"],
+["뭐예요?","What is it?"]]},
+{id:"k0-5",lv:0,u:5,t:"받침",e:"Final consonants",g:[["ㄱ ㄴ ㄷ ㄹ ㅁ ㅂ ㅇ","the seven final sounds"]],c:"A consonant at the bottom of a syllable is called 받침. Many letters can sit there, but they all end in one of only seven sounds: k, n, t, l, m, p, ng.",s:[
+["책 밖 부엌","a book · outside · a kitchen — all end in a k sound"],
+["눈 산 돈","an eye; snow · a mountain · money — n"],
+["옷 꽃 낮","clothes · a flower · daytime — all end in a t sound"],
+["물 말 길","water · a word; a horse · a road — l"],
+["밤 김치 사람","night; a chestnut · kimchi · a person — m"],
+["밥 앞 집","rice · the front · a house — all end in a p sound"],
+["방 강 가방","a room · a river · a bag — ng"],
+["학생","a student"],
+["선생님","a teacher"],
+["한국","Korea"],
+["한국어","the Korean language"],
+["친구","a friend"],
+["가족","a family"],
+["음식","food"],
+["병원","a hospital"],
+["시장","a market"]]},
+{id:"k0-6",lv:0,u:6,t:"유용한 어휘",e:"Useful words",g:[["장소 · 몸 · 교실 · 가족","places, body, classroom, family"]],c:"Many everyday words come from English: 커피, 버스, 택시, 컴퓨터. They are called 외래어, 'words from outside'.",s:[
+["학교 병원 약국 은행","a school · a hospital · a pharmacy · a bank"],
+["식당 공항 우체국 시장","a restaurant · an airport · a post office · a market"],
+["머리 눈 코 입 귀","head · eyes · nose · mouth · ears"],
+["손 발 배 다리","hand · foot · belly · leg"],
+["책 공책 연필 지우개","a book · a notebook · a pencil · an eraser"],
+["책상 의자 칠판 문","a desk · a chair · a blackboard · a door"],
+["할아버지 할머니","grandfather · grandmother"],
+["남편 아내 아들 딸","husband · wife · son · daughter"],
+["커피 버스 택시","coffee · a bus · a taxi"],
+["컴퓨터 텔레비전 아이스크림","a computer · a television · ice cream"]]},
+{id:"k0-7",lv:0,u:7,t:"인사 표현",e:"Greetings",g:[["-세요 / -습니다","polite set phrases"]],c:"There are two goodbyes. Say 안녕히 가세요 ('go in peace') to the person who is leaving, and 안녕히 계세요 ('stay in peace') when you are the one leaving.",s:[
+["안녕하세요?","Hello. (any time of day)"],
+["처음 뵙겠습니다.","How do you do? (first meeting)"],
+["만나서 반갑습니다.","Nice to meet you."],
+["감사합니다.","Thank you."],
+["고맙습니다.","Thank you."],
+["죄송합니다.","I'm sorry. (formal)"],
+["미안합니다.","I'm sorry."],
+["괜찮아요.","It's okay."],
+["네.","Yes."],
+["아니요.","No."],
+["안녕히 가세요.","Goodbye. (to someone leaving)"],
+["안녕히 계세요.","Goodbye. (to someone staying)"],
+["잘 먹겠습니다.","Thank you for the food. (before eating)"],
+["잘 먹었습니다.","I enjoyed the meal. (after eating)"]]},
+{id:"k0-8",lv:0,u:8,t:"수업 표현",e:"Classroom expressions",g:[["-(으)세요","please do…"]],c:"In a Korean class you will hear -(으)세요 a lot. It is a polite way to ask someone to do something: 보세요, 'please look'.",s:[
+["잘 들으세요.","Listen carefully."],
+["따라 하세요.","Repeat after me."],
+["읽으세요.","Please read."],
+["쓰세요.","Please write."],
+["보세요.","Please look."],
+["말해 보세요.","Try saying it."],
+["알겠어요?","Do you understand?"],
+["네, 알겠어요.","Yes, I understand."],
+["잘 모르겠어요.","I don't really understand."],
+["질문 있어요.","I have a question."],
+["다시 한번 말씀해 주세요.","Please say it once more."],
+["천천히 말씀해 주세요.","Please speak slowly."]]},
+
+{id:"k1-01",lv:1,u:1,t:"만나서 반갑습니다",e:"Nice to meet you",g:[["N이에요/예요","am / is / are"],["N은/는","topic marker"]],c:"Koreans greet with a small bow. Add 씨 after someone's name to be polite (Maria → 마리아 씨), but never after your own name. 안녕하세요 works at any time of day.",s:[
+["안녕하세요?","Hello!"],
+["저는 마리아예요.","I'm Maria."],
+["필리핀 사람이에요.","I'm from the Philippines."],
+["저는 주부예요.","I'm a homemaker."],
+["이분은 투안 씨예요.","This is Tuan."],
+["투안 씨는 베트남 사람이에요.","Tuan is Vietnamese."],
+["투안 씨는 회사원이에요.","Tuan is an office worker."],
+["이 사람은 아만 씨예요.","This is Aman."],
+["아만 씨는 우즈베키스탄 사람이에요.","Aman is from Uzbekistan."],
+["아만 씨는 대학생이에요.","Aman is a university student."],
+["우리는 한국어 반 친구예요.","We're classmates in Korean class."],
+["만나서 반갑습니다.","Nice to meet you."]]},
+{id:"k1-02",lv:1,u:2,t:"마리아 씨의 방",e:"Maria's room",g:[["N이/가","subject marker"],["N에 있다/없다","there is / isn't (in a place)"]],c:"Koreans take off their shoes at the entrance, called 현관. Most homes are heated through the floor (온돌), so people often sit and even sleep close to the floor.",s:[
+["여기는 마리아 씨 방이에요.","This is Maria's room."],
+["방에 침대가 있어요.","There's a bed in the room."],
+["침대 옆에 책상이 있어요.","There's a desk next to the bed."],
+["책상 위에 시계가 있어요.","There's a clock on the desk."],
+["시계 옆에 사진이 있어요.","There's a photo next to the clock."],
+["사진은 가족사진이에요.","The photo is a family photo."],
+["책상 아래에 가방이 있어요.","There's a bag under the desk."],
+["가방 안에 한국어 책이 있어요.","There's a Korean book in the bag."],
+["방에 텔레비전이 없어요.","There's no TV in the room."],
+["창문 앞에 꽃이 있어요.","There are flowers in front of the window."],
+["그리고 고양이가 있어요.","And there's a cat."],
+["고양이는 어디에 있어요?","Where is the cat?"],
+["침대 아래에 있어요!","It's under the bed!"]]},
+{id:"k1-03",lv:1,u:3,t:"한국어를 배워요",e:"Learning Korean",g:[["V-아/어요","polite present ending"],["N을/를","object marker"]],c:"A common friendly greeting in Korea is 밥 먹었어요? ('Have you eaten?'). It shows care. A simple 네 is a fine answer, even if you haven't eaten yet.",s:[
+["투안 씨는 회사원이에요.","Tuan is an office worker."],
+["투안 씨는 한국어를 배워요.","Tuan is learning Korean."],
+["한국어 책을 읽어요.","He reads Korean books."],
+["한국 노래를 들어요.","He listens to Korean songs."],
+["한국 드라마를 봐요.","He watches Korean dramas."],
+["드라마가 정말 재미있어요.","The dramas are really fun."],
+["그런데 한국어는 조금 어려워요.","But Korean is a little hard."],
+["투안 씨는 축구를 좋아해요.","Tuan likes soccer."],
+["오늘 투안 씨는 아파요.","Today Tuan is sick."],
+["그래서 약을 먹어요.","So he takes medicine."],
+["그리고 일찍 자요.","And he goes to bed early."]]},
+{id:"k1-04",lv:1,u:4,t:"아만 씨의 하루",e:"Aman's day",g:[["N에 가다/오다","go / come to a place"],["N에서","at, in (where an action happens)"]],c:"A pharmacy (약국) has a big 약 sign. A 노래방 is a private karaoke room you rent by the hour, a favorite way to end an evening with friends.",s:[
+["아만 씨는 대학생이에요.","Aman is a university student."],
+["아만 씨는 학교에 가요.","Aman goes to school."],
+["학교에서 한국어를 공부해요.","He studies Korean at school."],
+["그리고 식당에 가요.","Then he goes to a restaurant."],
+["식당에서 비빔밥을 먹어요.","He eats bibimbap at the restaurant."],
+["그다음 도서관에 가요.","After that he goes to the library."],
+["도서관에서 책을 읽어요.","He reads books in the library."],
+["아만 씨 친구는 노래방에 가요.","Aman's friend goes to a karaoke room."],
+["친구는 노래방에서 노래를 불러요.","His friend sings at the karaoke room."],
+["아만 씨는 집에 와요.","Aman comes home."],
+["집에서 쉬어요.","He rests at home."]]},
+{id:"k1-05",lv:1,u:5,t:"어린이날",e:"Children's Day",g:[["N에","at, on, in (time)"],["N이/가 아니다","is not"]],c:"May 5 is Children's Day (어린이날) and August 15 is Liberation Day (광복절). Both are public holidays in Korea.",s:[
+["오늘은 5월 5일이에요.","Today is May 5."],
+["오늘은 어린이날이에요.","Today is Children's Day."],
+["어린이날은 휴일이에요.","Children's Day is a holiday."],
+["오늘은 화요일이에요.","Today is Tuesday."],
+["그렇지만 주말이 아니에요.","But it isn't the weekend."],
+["마리아 씨는 아들이 있어요.","Maria has a son."],
+["오늘은 학교 수업이 없어요.","There's no school today."],
+["오후에 가족이 공원에 가요.","In the afternoon the family goes to the park."],
+["공원에서 아들은 자전거를 타요.","Her son rides a bike in the park."],
+["내일은 수요일이에요.","Tomorrow is Wednesday."],
+["내일 아들은 학교에 가요.","Tomorrow her son goes to school."],
+["마리아 씨 생일은 8월 15일이에요.","Maria's birthday is August 15."],
+["8월 15일은 광복절이에요.","August 15 is Liberation Day."],
+["그래서 생일은 항상 휴일이에요!","So her birthday is always a holiday!"]]},
+{id:"k1-06",lv:1,u:6,t:"투안 씨의 하루",e:"Tuan's day",g:[["N부터 N까지","from … until …"],["안 V/A","not (negation)"]],c:"Many Korean offices work from 9 to 6, with lunch from 12 to 1. Hours use native numbers (한 시, 두 시) but minutes use Sino-Korean numbers (십 분, 삼십 분).",s:[
+["투안 씨는 아침 여섯 시에 일어나요.","Tuan gets up at six in the morning."],
+["일곱 시에 회사에 출근해요.","At seven he leaves for work."],
+["투안 씨는 아홉 시부터 여섯 시까지 일해요.","He works from nine to six."],
+["점심시간은 열두 시부터 한 시까지예요.","Lunch is from twelve to one."],
+["점심에 동료하고 김밥을 먹어요.","At lunch he eats gimbap with a coworker."],
+["여섯 시에 퇴근해요.","At six he leaves work."],
+["저녁에는 한국어를 공부해요.","In the evening he studies Korean."],
+["텔레비전은 안 봐요.","He doesn't watch TV."],
+["커피도 안 마셔요.","He doesn't drink coffee either."],
+["그래서 밤에 잘 자요.","So he sleeps well at night."],
+["토요일에는 회사에 안 가요.","On Saturdays he doesn't go to work."],
+["그래서 늦게 일어나요.","So he gets up late."]]},
+{id:"k1-07",lv:1,u:7,t:"식당에서",e:"At the restaurant",g:[["V-고 싶다","want to"],["V-(으)세요","please do (polite request)"]],c:"In many Korean restaurants water is free and self-service (셀프). To call a server, say 저기요 or 여기요. There is no tipping.",s:[
+["마리아 씨는 배가 고파요.","Maria is hungry."],
+["마리아 씨는 식당에 가요.","Maria goes to a restaurant."],
+["\"어서 오세요. 여기 앉으세요.\"","\"Welcome. Have a seat here.\""],
+["마리아 씨는 메뉴를 봐요.","Maria looks at the menu."],
+["비빔밥, 김치찌개, 불고기가 있어요.","There's bibimbap, kimchi stew and bulgogi."],
+["마리아 씨는 김치찌개를 먹고 싶어요.","Maria wants to eat kimchi stew."],
+["\"저기요, 김치찌개 하나 주세요.\"","\"Excuse me, one kimchi stew, please.\""],
+["\"네, 물은 저기에 있어요. 물은 셀프예요.\"","\"Sure. The water's over there. It's self-service.\""],
+["김치찌개가 나와요.","The kimchi stew comes out."],
+["\"맛있게 드세요.\"","\"Enjoy your meal.\""],
+["정말 맛있어요.","It's really delicious."],
+["다음에는 불고기를 먹고 싶어요.","Next time she wants to eat bulgogi."]]},
+{id:"k1-08",lv:1,u:8,t:"마트에서",e:"At the supermarket",g:[["N하고","and, with"],["-습니다/-습니까?","formal polite ending"]],c:"Korean banknotes are 1,000, 5,000, 10,000 and 50,000 won, and coins are 10, 50, 100 and 500 won. Shops charge for bags, so many people bring their own.",s:[
+["투안 씨는 마트에 갑니다.","Tuan goes to the supermarket."],
+["비누하고 휴지를 삽니다.","He buys soap and tissues."],
+["사과 세 개하고 우유 한 병도 삽니다.","He also buys three apples and a bottle of milk."],
+["\"모두 얼마입니까?\"","\"How much is everything?\""],
+["\"만 이천 원입니다.\"","\"That's 12,000 won.\""],
+["투안 씨는 만 원짜리 한 장하고 천 원짜리 두 장을 냅니다.","Tuan pays with one 10,000-won bill and two 1,000-won bills."],
+["\"봉투가 필요합니까?\"","\"Do you need a bag?\""],
+["\"봉투는 얼마입니까?\"","\"How much is a bag?\""],
+["\"백 원입니다.\"","\"100 won.\""],
+["\"네, 한 장 주세요.\"","\"Yes, one please.\""],
+["다음에는 가방을 가지고 옵니다.","Next time he brings his own bag."]]},
+{id:"k1-09",lv:1,u:9,t:"지난 주말",e:"Last weekend",g:[["V/A-았/었어요","past tense"],["N도","also, too"]],c:"Popular weekend outings in Korea include hiking, walks in a park or along a river, and traditional markets (전통 시장), where fruit and vegetables are often cheaper.",s:[
+["지난 주말에 아만 씨는 친구를 만났어요.","Last weekend Aman met a friend."],
+["두 사람은 공원에서 산책했어요.","The two of them took a walk in the park."],
+["날씨가 좋았어요.","The weather was nice."],
+["공원에서 사진도 찍었어요.","They took photos in the park, too."],
+["점심에는 치킨을 먹었어요.","For lunch they ate fried chicken."],
+["치킨이 정말 맛있었어요.","The chicken was really good."],
+["오후에는 시장에 갔어요.","In the afternoon they went to the market."],
+["시장에서 과일하고 채소를 샀어요.","At the market they bought fruit and vegetables."],
+["과일이 쌌어요.","The fruit was cheap."],
+["저녁에는 집에서 영화를 봤어요.","In the evening they watched a movie at home."],
+["아만 씨는 피곤했어요.","Aman was tired."],
+["그래도 즐거웠어요.","But it was fun."]]},
+{id:"k1-10",lv:1,u:10,t:"우리 가족",e:"My family",g:[["V/A-(으)시-","honorific (for people you respect)"],["V/A-지만","but"]],c:"Family titles depend on who is speaking: a man calls his older brother 형 and older sister 누나; a woman says 오빠 and 언니. For elders, Koreans use special verbs: 드시다 (eat), 주무시다 (sleep), 계시다 (be, stay).",s:[
+["저는 김민지예요.","I'm Kim Minji."],
+["우리 가족을 소개해요.","Let me introduce my family."],
+["할아버지는 일흔 살이세요.","My grandfather is seventy."],
+["할아버지는 매일 아침 산에 가세요.","Every morning my grandfather goes up the mountain."],
+["아버지는 회사원이세요.","My father is an office worker."],
+["아버지는 일이 많으시지만 주말에는 요리를 하세요.","My father has a lot of work, but he cooks on weekends."],
+["어머니는 선생님이세요.","My mother is a teacher."],
+["어머니는 학교에서 영어를 가르치세요.","She teaches English at a school."],
+["어머니는 바쁘시지만 항상 웃으세요.","My mother is busy, but she's always smiling."],
+["오빠는 군인이에요.","My older brother is a soldier."],
+["그래서 오빠는 지금 집에 없어요.","So he isn't home now."],
+["저는 대학생이에요.","I'm a university student."],
+["우리 가족은 모두 다섯 명이에요.","There are five of us in my family."],
+["그리고 강아지도 한 마리 있어요.","And we also have a puppy."]]},
+{id:"k1-11",lv:1,u:11,t:"어버이날",e:"Parents' Day",g:[["N에게/한테/께","to, for (someone)"],["V-아/어 주다","do something for someone"]],c:"May 8 is Parents' Day (어버이날). Children give their parents red carnations, a card or some pocket money (용돈). It is not a public holiday.",s:[
+["5월 8일은 어버이날이에요.","May 8 is Parents' Day."],
+["어버이날에 한국 사람들은 부모님께 카네이션을 드려요.","On Parents' Day, Koreans give carnations to their parents."],
+["마리아 씨는 시어머니께 꽃을 드렸어요.","Maria gave flowers to her mother-in-law."],
+["남편은 아버님께 용돈을 드렸어요.","Her husband gave his father some pocket money."],
+["아들은 할머니께 편지를 썼어요.","Their son wrote a letter to his grandmother."],
+["편지에 \"사랑해요\"를 썼어요.","He wrote \"I love you\" in the letter."],
+["할머니는 정말 기뻐하셨어요.","Grandma was really happy."],
+["저녁에 마리아 씨는 가족에게 필리핀 음식을 만들어 줬어요.","In the evening Maria made Filipino food for the family."],
+["시어머니가 말씀하셨어요.","Her mother-in-law said:"],
+["\"고마워, 우리 며느리!\"","\"Thank you, my dear daughter-in-law!\""],
+["마리아 씨도 행복했어요.","Maria was happy too."]]},
+{id:"k1-12",lv:1,u:12,t:"여름휴가",e:"Summer vacation",g:[["V-(으)ㄹ 거예요","will, going to (plans)"],["V/A-고","and (joining actions or facts)"]],c:"Summer vacation season in Korea peaks from late July to early August. Busan's Haeundae is one of the busiest beaches in the country.",s:[
+["다음 달에 투안 씨는 휴가가 있어요.","Next month Tuan has a vacation."],
+["투안 씨는 부산에 갈 거예요.","Tuan is going to go to Busan."],
+["부산은 바다가 있고 음식이 맛있어요.","Busan has the sea, and the food is good."],
+["해운대에서 수영할 거예요.","He's going to swim at Haeundae."],
+["그리고 시장에서 생선회를 먹을 거예요.","And he's going to eat raw fish at the market."],
+["아만 씨는 고향에 갈 거예요.","Aman is going to go home to his country."],
+["고향에서 가족을 만나고 친구들도 만날 거예요.","He'll see his family and his friends, too."],
+["마리아 씨는 휴가에 집에서 쉴 거예요.","Maria is going to rest at home during the vacation."],
+["낮에는 쉬고 밤에는 책을 읽을 거예요.","She'll rest during the day and read at night."],
+["여러분은 휴가에 뭐 하고 싶어요?","What do you want to do on your vacation?"]]},
+{id:"k1-13",lv:1,u:13,t:"공항에 가요",e:"Going to the airport",g:[["N(으)로","by (means of transport)"],["V-(으)러 가다/오다","go / come (in order) to"]],c:"One transit card (교통카드) works on buses and subways across the country. Tap it when you get on and again when you get off the bus, because transfers are discounted.",s:[
+["내일 아만 씨 어머니가 한국에 오세요.","Tomorrow Aman's mother is coming to Korea."],
+["아만 씨는 어머니를 만나러 공항에 갈 거예요.","Aman is going to the airport to meet his mother."],
+["공항에 어떻게 가요?","How do you get to the airport?"],
+["택시는 비싸요.","Taxis are expensive."],
+["그래서 아만 씨는 공항버스로 갈 거예요.","So Aman is going to go by airport bus."],
+["공항버스는 한 시간쯤 걸려요.","The airport bus takes about an hour."],
+["아만 씨는 교통카드로 버스 요금을 내요.","Aman pays the bus fare with his transit card."],
+["다음 날 두 사람은 시내 구경을 하러 나갔어요.","The next day the two of them went out to see the city."],
+["두 사람은 지하철로 박물관에 갔어요.","They went to a museum by subway."],
+["어머니가 말씀하셨어요.","His mother said:"],
+["\"한국 지하철은 정말 편해!\"","\"The Korean subway is so convenient!\""]]},
+{id:"k1-14",lv:1,u:14,t:"주말 약속",e:"Weekend plans",g:[["V-(으)ㄹ까요?","shall we …?"],["못 V","can't"]],c:"Koreans often decline politely with a reason, then suggest another time. 언제 밥 한번 먹어요 ('let's eat together sometime') is a friendly phrase and isn't always a real plan.",s:[
+["민지: 마리아 씨, 토요일에 같이 영화 볼까요?","Minji: Maria, shall we see a movie together on Saturday?"],
+["마리아: 미안해요. 토요일에는 못 가요.","Maria: Sorry, I can't go on Saturday."],
+["마리아: 토요일은 시어머니 생신이에요.","Maria: Saturday is my mother-in-law's birthday."],
+["민지: 그럼 일요일은 어때요?","Minji: Then how about Sunday?"],
+["마리아: 좋아요. 몇 시에 만날까요?","Maria: Good. What time shall we meet?"],
+["민지: 오후 두 시에 만날까요?","Minji: Shall we meet at two in the afternoon?"],
+["마리아: 두 시에는 아들이 태권도 학원에 가요.","Maria: At two my son goes to taekwondo class."],
+["마리아: 네 시는 어때요?","Maria: How about four?"],
+["민지: 좋아요. 어디에서 만날까요?","Minji: Good. Where shall we meet?"],
+["마리아: 영화관 앞에서 만나요.","Maria: Let's meet in front of the cinema."],
+["민지: 네, 일요일에 봐요!","Minji: Okay, see you Sunday!"]]},
+{id:"k1-15",lv:1,u:15,t:"오늘 날씨",e:"Today's weather",g:[["A/V-네요","oh, … ! (noticing something)"],["N보다","than"]],c:"Korea has four clear seasons. The rainy season (장마) usually comes from late June through July, and Daegu is famous for its hot summers.",s:[
+["마리아: 오늘 정말 덥네요!","Maria: It's really hot today!"],
+["민지: 네, 어제보다 더 더워요.","Minji: Yes, it's even hotter than yesterday."],
+["민지: 대구는 서울보다 더워요.","Minji: Daegu is hotter than Seoul."],
+["마리아: 필리핀도 더워요.","Maria: The Philippines is hot, too."],
+["마리아: 그런데 한국 여름은 정말 습하네요.","Maria: But Korean summers are really humid."],
+["민지: 마리아 씨는 어느 계절을 좋아해요?","Minji: Which season do you like, Maria?"],
+["마리아: 저는 가을을 좋아해요.","Maria: I like autumn."],
+["마리아: 가을은 시원하고 하늘이 맑아요.","Maria: Autumn is cool and the sky is clear."],
+["민지: 저는 겨울을 좋아해요. 눈이 와요.","Minji: I like winter. It snows."],
+["마리아: 저는 한국에서 눈을 처음 봤어요.","Maria: I saw snow for the first time in Korea."],
+["마리아: 아, 비가 오네요!","Maria: Oh, it's raining!"],
+["민지: 우산 있어요? 같이 써요.","Minji: Do you have an umbrella? Let's share."]]},
+{id:"k1-16",lv:1,u:16,t:"배가 아파서",e:"Because my stomach hurt",g:[["V/A-아/어서","because, so"],["V-는 것","doing (turns a verb into a noun)"]],c:"Korean clinics specialize: 내과 (internal medicine), 치과 (dentist), 이비인후과 (ear, nose and throat), 안과 (eyes). After seeing the doctor, you take your prescription to a pharmacy, usually right next door.",s:[
+["어제 투안 씨는 배가 아팠어요.","Yesterday Tuan had a stomachache."],
+["저녁에 라면을 많이 먹어서 배가 아팠어요.","His stomach hurt because he ate a lot of ramyeon in the evening."],
+["그래서 오늘 아침에 병원에 갔어요.","So this morning he went to the doctor."],
+["투안 씨는 내과에 갔어요.","Tuan went to an internal medicine clinic."],
+["의사 선생님이 물어보셨어요. \"어디가 아프세요?\"","The doctor asked, \"Where does it hurt?\""],
+["\"배가 아파서 밥을 못 먹어요.\"","\"My stomach hurts, so I can't eat.\""],
+["\"며칠 동안 매운 음식을 먹는 것은 안 좋아요.\"","\"Eating spicy food for a few days isn't good.\""],
+["\"약은 하루에 세 번 드세요.\"","\"Take the medicine three times a day.\""],
+["투안 씨는 약국에서 약을 샀어요.","Tuan bought the medicine at the pharmacy."],
+["한국에서 병원에 가는 것은 처음이었어요.","It was his first time going to a doctor in Korea."],
+["그렇지만 의사 선생님이 친절해서 괜찮았어요.","But the doctor was kind, so it was fine."]]},
+{id:"k1-17",lv:1,u:17,t:"박물관에서",e:"At the museum",g:[["N(으)로","toward, to (direction)"],["V-지 마세요","please don't"]],c:"In public, people keep quiet on buses and subways, and smoking is banned in most indoor and many outdoor places. Priority seats (노약자석) are kept for elderly, disabled and pregnant passengers.",s:[
+["주말에 아만 씨는 박물관에 갔어요.","On the weekend Aman went to a museum."],
+["입구에 안내문이 있었어요.","There was a notice at the entrance."],
+["\"박물관 안에서 음식을 먹지 마세요.\"","\"Don't eat inside the museum.\""],
+["\"큰 소리로 이야기하지 마세요.\"","\"Don't talk loudly.\""],
+["\"작품을 만지지 마세요.\"","\"Don't touch the artworks.\""],
+["아만 씨는 직원에게 물어봤어요.","Aman asked a staff member."],
+["\"화장실이 어디에 있어요?\"","\"Where is the restroom?\""],
+["\"이쪽으로 쭉 가세요. 그리고 왼쪽으로 가세요.\"","\"Go straight this way. Then turn left.\""],
+["이 층에는 한글 전시가 있었어요.","On the second floor there was a Hangul exhibition."],
+["아만 씨는 사진을 찍고 싶었어요.","Aman wanted to take a picture."],
+["그런데 직원이 \"여기에서는 사진을 찍지 마세요.\"라고 했어요.","But a staff member said, \"Please don't take pictures here.\""],
+["그래서 아만 씨는 공책에 그림을 그렸어요.","So Aman drew a picture in his notebook."]]},
+{id:"k1-18",lv:1,u:18,t:"한국 생활",e:"Life in Korea",g:[["A/V-지요?","…, right? (checking)"],["A/V-(으)ㄴ데/는데","but, while (contrast)"]],c:"KIIP (사회통합프로그램) runs from Level 0 (15 hours) through Levels 1–4 (100 hours each) to Level 5 on Korean society. Completing it can help with visas, permanent residency and naturalization.",s:[
+["민지: 투안 씨, 요즘 많이 바쁘지요?","Minji: Tuan, you're very busy these days, right?"],
+["투안: 네, 회사 일이 많아요.","Tuan: Yes, I have a lot of work."],
+["민지: 한국 생활은 어때요?","Minji: How is life in Korea?"],
+["투안: 조금 힘든데 재미있어요.","Tuan: It's a little hard, but it's fun."],
+["투안: 한국 음식은 맛있는데 좀 매워요.","Tuan: Korean food is delicious, but a bit spicy."],
+["투안: 한국어는 어려운데 친구들이 많이 도와줘요.","Tuan: Korean is hard, but my friends help me a lot."],
+["민지: 투안 씨는 한국어를 정말 잘하지요?","Minji: You speak Korean really well, don't you?"],
+["투안: 아니에요. 아직 잘 못해요.","Tuan: No, I still can't speak it well."],
+["투안: 그런데 매일 한국어를 조금씩 들어요.","Tuan: But I listen to a little Korean every day."],
+["투안: 그래서 요즘은 드라마를 조금 이해해요.","Tuan: So these days I understand dramas a little."],
+["민지: 와, 대단해요!","Minji: Wow, that's great!"],
+["민지: 다음 단계도 같이 공부해요.","Minji: Let's study the next level together."]]}
 ];
 const G={
-"저는":"저|I (humble) + 는 topic","민수예요":"민수|Minsu (a name) + 예요 'is'","학생이에요":"학생|student + 이에요 'is'","아침에":"아침|in the morning","일어나요":"일어나다|get up","물을":"물|water (object)","마셔요":"마시다|drink","밥을":"밥|rice; a meal (object)","먹어요":"먹다|eat","학교에":"학교|to school","가요":"가다|go","학교에서":"학교|at school","친구를":"친구|friend (object)","만나요":"만나다|meet","친구":"친구|friend","이름은":"이름|name (topic)","지우예요":"지우|Jiwoo (a name) + 예요 'is'","우리는":"우리|we (topic)","같이":"같이|together","공부해요":"공부하다|study","저녁에":"저녁|in the evening","집에":"집|(to) home","와요":"오다|come","피곤해요":"피곤하다|be tired","그래도":"그래도|even so, still","행복해요":"행복하다|be happy",
-"우리":"우리|our; we","고양이가":"고양이|cat (subject)","있어요":"있다|there is; have","고양이":"고양이|cat","나비예요":"나비|Nabi (name; also 'butterfly') + 예요","나비는":"나비|Nabi (topic)","작아요":"작다|be small","하얀색이에요":"하얀색|white (colour) + 이에요","생선을":"생선|fish, as food (object)","좋아해요":"좋아하다|like","싫어해요":"싫어하다|dislike, hate","창문":"창문|window","앞에":"앞|in front (of)","앉아요":"앉다|sit","밖에":"밖|outside","새가":"새|bird (subject)","새를":"새|bird (object)","봐요":"보다|see, watch","날아가요":"날아가다|fly away","다시":"다시|again","자요":"자다|sleep",
-"오늘은":"오늘|today (topic)","토요일이에요":"토요일|Saturday + 이에요","카페에":"카페|to a café","카페는":"카페|café (topic)","집":"집|house, home","근처에":"근처|nearby","어서":"어서|please (어서 오세요 = welcome)","오세요":"오다|come (polite: 'please come')","아이스":"아이스|iced","아메리카노":"아메리카노|americano","한":"한|one (before a counter)","잔":"잔|cup (counter)","주세요":"주다|please give","사천오백":"사천오백|4,500","원이에요":"원|won + 이에요 'it is'","카드로":"카드|by card","계산해요":"계산하다|pay (the bill)","커피가":"커피|coffee (subject)","정말":"정말|really","맛있어요":"맛있다|be delicious","창가에":"창가|by the window","그리고":"그리고|and","책을":"책|book (object)","읽어요":"읽다|read",
-"어제":"어제|yesterday","엄마하고":"엄마|with Mom (하고 = with)","시장에":"시장|to the market","갔어요":"가다|went","시장에는":"시장|at the market (topic)","사람이":"사람|person, people (subject)","많았어요":"많다|there were many","사과하고":"사과|apples and (하고 = and)","배를":"배|pear (object)","샀어요":"사다|bought","사과는":"사과|apple (topic)","아주":"아주|very","빨갛고":"빨갛다|be red, and","달았어요":"달다|was sweet","과일":"과일|fruit","가게":"가게|shop, stall","아저씨가":"아저씨|man, mister (subject)","친절했어요":"친절하다|was kind","귤을":"귤|tangerine (object)","하나":"하나|one","더":"더|more","줬어요":"주다|gave","그다음에":"그다음|after that","떡볶이를":"떡볶이|tteokbokki, spicy rice cakes (object)","먹었어요":"먹다|ate","떡볶이는":"떡볶이|tteokbokki (topic)","맵지만":"맵다|is spicy, but","맛있었어요":"맛있다|was delicious","와서":"오다|came, and then","과일을":"과일|fruit (object)","씻었어요":"씻다|washed","즐거운":"즐겁다|fun, joyful (describing)","하루였어요":"하루|day + 였어요 'was'",
-"아침부터":"아침|from the morning (부터 = from)","비가":"비|rain (subject)","왔어요":"오다|came (rain came = it rained)","우산이":"우산|umbrella (subject)","없었어요":"없다|didn't have; there wasn't","그래서":"그래서|so, therefore","편의점에서":"편의점|at a convenience store","우산을":"우산|umbrella (object)","버스":"버스|bus","정류장에서":"정류장|at the stop","버스를":"버스|bus (object)","기다렸어요":"기다리다|waited","버스가":"버스|bus (subject)","늦게":"늦다|late (adverb)","회사에":"회사|to work, the office","십":"십|ten","분":"분|minute(s)","늦었어요":"늦다|was late","팀장님은":"팀장님|team leader (honorific, topic)","괜찮다고":"괜찮다|(said) that it's okay","했어요":"하다|did; said","점심에는":"점심|at lunch (topic)","동료들하고":"동료|with coworkers (들 plural + 하고)","칼국수를":"칼국수|kalguksu, knife-cut noodles (object)","비":"비|rain","오는":"오다|coming (describing)","날에는":"날|on (a) day (topic)","따뜻한":"따뜻하다|warm (describing)","국수가":"국수|noodles (subject)","최고예요":"최고|the best + 예요","퇴근할":"퇴근하다|leave work (퇴근할 때 = when leaving work)","때":"때|when, time","그쳤어요":"그치다|stopped (rain)",
-"요즘":"요즘|these days","요리를":"요리|cooking (object)","배워요":"배우다|learn","일주일에":"일주일|per week","번":"번|time(s) (counter)","요리":"요리|cooking","학원에":"학원|to a class, academy","지난주에는":"지난주|last week (topic)","김치찌개를":"김치찌개|kimchi stew (object)","만들었어요":"만들다|made","처음에는":"처음|at first","너무":"너무|too, very","짰어요":"짜다|was salty","선생님이":"선생님|teacher (subject)","넣으라고":"넣다|(told me) to put in","두":"두|two (before a counter)","번째에는":"번째|the (nth) time (topic)","맛이":"맛|taste (subject)","좋았어요":"좋다|was good","주말에":"주말|on the weekend","가족한테":"가족|for, to (my) family","요리해":"요리하다|cook (요리해 줬어요 = cooked for)","아내가":"아내|wife (subject)","맛있다고":"맛있다|(said) that it's delicious","웃었어요":"웃다|smiled, laughed","요리는":"요리|cooking (topic)","어렵지만":"어렵다|is difficult, but","재미있어요":"재미있다|be fun",
-"대구는":"대구|Daegu (topic)","한국에서":"한국|in Korea","제일":"제일|the most","더운":"덥다|hot (describing)","도시":"도시|city","중":"중|among","하나예요":"하나|one + 예요","여름에는":"여름|in summer (topic)","기온이":"기온|temperature (subject)","삼십오":"삼십오|thirty-five","도까지":"도|up to … degrees (까지 = up to)","올라가요":"올라가다|go up, rise","사람들은":"사람|people (들 plural, topic)","대구를":"대구|Daegu (object)","대프리카라고":"대프리카|'Daefrica' (라고 = quoting)","불러요":"부르다|call","대구와":"대구|Daegu and","아프리카를":"아프리카|Africa (object)","합친":"합치다|combined (describing)","말이에요":"말|word, speech + 이에요","날씨가":"날씨|weather (subject)","더우면":"덥다|if (it's) hot","나가지":"나가다|go out (나가지 않아요 = don't go out)","않아요":"않다|not (negates the verb before it)","대신":"대신|instead","시원한":"시원하다|cool (describing)","카페에서":"카페|at a café","읽거나":"읽다|read, or","영화를":"영화|movie (object)","저녁이":"저녁|evening (subject)","되면":"되다|when (it) becomes","조금":"조금|a little","시원해져요":"시원하다|gets cool (-어지다 = become)","그때":"그때|at that time","강변을":"강변|riverside (object)","따라":"따르다|along; according to","산책하는":"산책하다|taking a walk (describing)","많아요":"많다|there are many","여름은":"여름|summer (topic)","힘들지만":"힘들다|is hard, but","복숭아가":"복숭아|peach (subject)","다음":"다음|next","주에는":"주|week (topic)","친구들과":"친구|with friends (들 + 과)","계곡에":"계곡|to a valley stream","갈":"가다|will go (갈 거예요)","거예요":"거예요|will (future ending -ㄹ 거예요)",
-"지난":"지난|last, past","처음으로":"처음|for the first time","부산에":"부산|to Busan","바다를":"바다|sea (object)","보고":"보다|see (보고 싶다 = want to see)","싶었기":"싶다|wanted (싶었기 때문에 = because wanted)","때문에":"때문|because (of)","해운대로":"해운대|to Haeundae (a beach)","그런데":"그런데|but, however","지하철역에서":"지하철역|from the subway station","나와서":"나오다|came out, and then","길을":"길|way, road (object)","잃었어요":"잃다|lost","휴대폰":"휴대폰|mobile phone","배터리도":"배터리|battery, too","다":"다|all, completely","떨어졌어요":"떨어지다|ran out; fell","지나가는":"지나가다|passing by (describing)","할머니께":"할머니|to grandmother (께 = honorific 'to')","물어봤어요":"물어보다|asked","할머니는":"할머니|grandmother (topic)","웃으면서":"웃다|while smiling","저쪽으로":"저쪽|that way","쭉":"쭉|straight on","가면":"가다|if (you) go","돼요라고":"되다|'it works' (가면 돼요 = just go) + 라고 quote","말씀하셨어요":"말씀하다|said (honorific)","오":"오|five","분쯤":"분|about … minutes (쯤 = about)","걸으니까":"걷다|as (I) walked","파란":"파랗다|blue (describing)","바다가":"바다|sea (subject)","보였어요":"보이다|came into view","잃어서":"잃다|because (I) lost","무서웠지만":"무섭다|was scary, but","좋은":"좋다|good (describing)","경험이었어요":"경험|experience + 이었어요 'was'",
-"한국에":"한국|in Korea","산":"살다|lived (산 지 = since living)","지":"지|since (time passed)","몇":"몇|a few; how many","년":"년|year(s)","됐는데":"되다|has been, but…","한국어를":"한국어|Korean language (object)","아직":"아직|still, yet","잘":"잘|well","못해요":"못하다|can't do (well)","예전에는":"예전|in the past (topic)","문법책만":"문법책|only grammar books (만 = only)","열심히":"열심히|hard, diligently","공부했어요":"공부하다|studied","규칙은":"규칙|rules (topic)","많이":"많이|a lot","알았지만":"알다|knew, but","대화는":"대화|conversation (topic)","어려웠어요":"어렵다|was difficult","요즘은":"요즘|these days (topic)","방법을":"방법|method (object)","바꿨어요":"바꾸다|changed","쉬운":"쉽다|easy (describing)","이야기를":"이야기|story (object)","읽고":"읽다|read, and","들어요":"듣다|listen","모르는":"모르다|(that I) don't know","단어가":"단어|word (subject)","있어도":"있다|even if there are","괜찮아요":"괜찮다|it's okay","이해하면":"이해하다|if (I) understand","단어는":"단어|words (topic)","자연스럽게":"자연스럽다|naturally","기억나요":"기억나다|come to mind","말하기는":"말하기|speaking (topic)","서두르지":"서두르다|hurry (서두르지 않아요 = don't hurry)","충분히":"충분히|enough","들으면":"듣다|if (I) listen","말은":"말|speech (topic)","저절로":"저절로|by itself","나올":"나오다|will come out (나올 거예요)",
-"한글은":"한글|Hangul (topic)","1443년에":"1443년|in (the year) 1443","세종대왕이":"세종대왕|King Sejong the Great (subject)","만들었다":"만들다|made (written style)","그":"그|that","당시":"당시|at the time","백성들은":"백성|the common people (topic)","한자를":"한자|Chinese characters (object)","쓰기가":"쓰기|writing (subject)","어려웠다":"어렵다|was difficult (written style)","세종대왕은":"세종대왕|King Sejong (topic)","백성들이":"백성|the people (subject)","쉽게":"쉽다|easily","배울":"배우다|learn (배울 수 있다 = can learn)","수":"수|ability (-ㄹ 수 있다 = can)","있는":"있다|that can … (describing)","글자를":"글자|letters, characters (object)","원했다":"원하다|wanted (written style)","소리의":"소리|of sound","원리에":"원리|principle (원리에 따라 = based on the principle)","새로운":"새롭다|new (describing)","문자를":"문자|script, writing system (object)","자음은":"자음|consonants (topic)","발음할":"발음하다|pronounce (발음할 때 = when pronouncing)","입과":"입|mouth, and","혀의":"혀|of the tongue","모양을":"모양|shape (object)","본떠":"본뜨다|modelled on, copying","모음은":"모음|vowels (topic)","하늘":"하늘|heaven, sky","땅":"땅|earth, land","사람을":"사람|person (object)","나타내는":"나타내다|representing (describing)","점과":"점|dots, and","선으로":"선|with lines","이루어져":"이루어지다|be made up of","있다":"있다|is, exists (written style)","지혜로운":"지혜롭다|wise (describing)","사람은":"사람|person (topic)","아침이":"아침|morning (subject)","끝나기":"끝나다|end (끝나기 전에 = before … ends)","전에":"전|before","깨우치고":"깨우치다|grasps it, and","어리석은":"어리석다|foolish (describing)","사람도":"사람|person, even","열흘이면":"열흘|in ten days (이면 = if it's)","있다는":"있다|(saying) that one can","말이":"말|saying (subject)","오늘날":"오늘날|nowadays","한국":"한국|Korea","10월":"10월|October","9일을":"9일|the 9th (object)","한글날로":"한글날|as Hangul Day","기념한다":"기념하다|celebrate, commemorate (written style)",
-"매년":"매년|every year","늦가을이":"늦가을|late autumn (subject)","한국의":"한국|Korea's","많은":"많다|many (describing)","가정에서":"가정|in households","김장을":"김장|kimjang, winter kimchi-making (object)","한다":"하다|do (written style)","김장은":"김장|kimjang (topic)","겨울":"겨울|winter","동안":"동안|during","먹을":"먹다|(to be) eaten (describing)","김치를":"김치|kimchi (object)","한꺼번에":"한꺼번에|all at once","담그는":"담그다|making (kimchi, pickles) (describing)","일이다":"일|work, task + 이다 'is'","배추를":"배추|napa cabbage (object)","소금에":"소금|in salt","절이고":"절이다|salt, pickle, and","고춧가루와":"고춧가루|chili powder, and","마늘":"마늘|garlic","젓갈":"젓갈|salted seafood (jeotgal)","등으로":"등|etc. (등으로 = with … and so on)","양념을":"양념|seasoning (object)","만든다":"만들다|make (written style)","이":"이|this","일은":"일|work, task (topic)","혼자":"혼자|alone","하기":"하다|doing (하기 힘들다 = hard to do)","힘들기":"힘들다|being hard (힘들기 때문에 = because it's hard)","가족과":"가족|family, and","이웃이":"이웃|neighbours (subject)","함께":"함께|together","모인다":"모이다|gather (written style)","일을":"일|work (object)","마친":"마치다|finished (describing)","후에는":"후|after","갓":"갓|freshly","만든":"만들다|made (describing)","김치에":"김치|in kimchi","수육을":"수육|boiled pork slices (object)","싸":"싸다|wrap (싸 먹다 = wrap and eat)","먹는":"먹다|eating (describing)","것이":"것|thing (먹는 것 = eating)","큰":"크다|big (describing)","즐거움이다":"즐거움|joy, pleasure + 이다","김장":"김장|kimjang","문화는":"문화|culture (topic)","2013년":"2013년|(the year) 2013","유네스코":"유네스코|UNESCO","인류무형문화유산에":"인류무형문화유산|on the Intangible Cultural Heritage of Humanity list","등재되었다":"등재되다|was inscribed, listed","사":"사다|buy (사 먹다 = buy and eat)","집도":"집|households, too","늘었지만":"늘다|increased, but","여전히":"여전히|still","나눔의":"나눔|of sharing","의미를":"의미|meaning (object)","담고":"담다|hold (담고 있다 = carries)"
+/* level 0 syllables and words */
+"아":"아|ㅇ (silent) + ㅏ = a","어":"어|ㅇ + ㅓ = eo","오":"오|ㅇ + ㅗ = o; also 'five'","우":"우|ㅇ + ㅜ = u","으":"으|ㅇ + ㅡ = eu","이":"이|ㅇ + ㅣ = i; also 'tooth', 'two', 'this'","애":"애|ㅇ + ㅐ = ae","에":"에|ㅇ + ㅔ = e",
+"아이":"아이|a child","오이":"오이|a cucumber","아우":"아우|a younger sibling",
+"가":"가|ㄱ + ㅏ = ga","나":"나|ㄴ + ㅏ = na; also 'I' (casual)","다":"다|ㄷ + ㅏ = da","라":"라|ㄹ + ㅏ = ra","마":"마|ㅁ + ㅏ = ma","바":"바|ㅂ + ㅏ = ba","사":"사|ㅅ + ㅏ = sa; also 'four'","자":"자|ㅈ + ㅏ = ja","하":"하|ㅎ + ㅏ = ha",
+"고":"고|ㄱ + ㅗ = go","노":"노|ㄴ + ㅗ = no","도":"도|ㄷ + ㅗ = do","로":"로|ㄹ + ㅗ = ro","모":"모|ㅁ + ㅗ = mo","보":"보|ㅂ + ㅗ = bo","소":"소|ㅅ + ㅗ = so; also 'cow'","조":"조|ㅈ + ㅗ = jo","호":"호|ㅎ + ㅗ = ho",
+"나비":"나비|a butterfly","바다":"바다|the sea","모자":"모자|a hat","하마":"하마|a hippo","다리":"다리|a leg; a bridge","머리":"머리|a head; hair","가수":"가수|a singer","나무":"나무|a tree","라디오":"라디오|a radio","바나나":"바나나|a banana","고기":"고기|meat","두부":"두부|tofu","지도":"지도|a map","어머니":"어머니|mother","아버지":"아버지|father",
+"카":"카|ㅋ + ㅏ = ka (with a puff of air)","까":"까|ㄲ + ㅏ = kka (tense, no air)","타":"타|ㅌ + ㅏ = ta","따":"따|ㄸ + ㅏ = tta","파":"파|ㅍ + ㅏ = pa; also 'green onion'","빠":"빠|ㅃ + ㅏ = ppa","차":"차|ㅊ + ㅏ = cha; also 'car', 'tea'","짜":"짜|ㅉ + ㅏ = jja","싸":"싸|ㅆ + ㅏ = ssa",
+"코":"코|a nose","기차":"기차|a train","치마":"치마|a skirt","포도":"포도|grapes","토마토":"토마토|a tomato","커피":"커피|coffee","피자":"피자|pizza","아빠":"아빠|dad","오빠":"오빠|older brother (said by a woman)","토끼":"토끼|a rabbit","까치":"까치|a magpie","아저씨":"아저씨|a man; mister","비싸요":"비싸다|is expensive","짜요":"짜다|is salty",
+"야":"야|ㅇ + ㅑ = ya","여":"여|ㅇ + ㅕ = yeo","요":"요|ㅇ + ㅛ = yo","유":"유|ㅇ + ㅠ = yu","얘":"얘|ㅇ + ㅒ = yae","예":"예|ㅇ + ㅖ = ye; also 'yes' (formal)","와":"와|ㅇ + ㅘ = wa; also 'wow!'","워":"워|ㅇ + ㅝ = wo","왜":"왜|ㅇ + ㅙ = wae; also 'why'","웨":"웨|ㅇ + ㅞ = we","외":"외|ㅇ + ㅚ = oe","위":"위|ㅇ + ㅟ = wi; also 'top, above'","의":"의|ㅇ + ㅢ = ui",
+"우유":"우유|milk","여우":"여우|a fox","야구":"야구|baseball","요리":"요리|cooking","교수":"교수|a professor","시계":"시계|a clock; a watch","사과":"사과|an apple","과자":"과자|snacks, crackers","돼지":"돼지|a pig","회사":"회사|a company","귀":"귀|an ear","의사":"의사|a doctor","의자":"의자|a chair","뭐예요":"뭐|what + 예요 'is it'",
+"책":"책|a book","밖":"밖|outside","부엌":"부엌|a kitchen","눈":"눈|an eye; snow","산":"산|a mountain","돈":"돈|money","옷":"옷|clothes","꽃":"꽃|a flower","낮":"낮|daytime","물":"물|water","말":"말|a word; a horse","길":"길|a road, a way","밤":"밤|night; a chestnut","김치":"김치|kimchi","사람":"사람|a person","밥":"밥|cooked rice; a meal","앞":"앞|the front","집":"집|a house, home","방":"방|a room","강":"강|a river","가방":"가방|a bag","학생":"학생|a student","선생님":"선생님|a teacher","한국":"한국|Korea","한국어":"한국어|the Korean language","친구":"친구|a friend","가족":"가족|a family","음식":"음식|food","병원":"병원|a hospital, a clinic","시장":"시장|a market",
+"학교":"학교|a school","약국":"약국|a pharmacy","은행":"은행|a bank","식당":"식당|a restaurant","공항":"공항|an airport","우체국":"우체국|a post office","입":"입|a mouth","손":"손|a hand","발":"발|a foot","배":"배|a belly; also a pear, a boat","공책":"공책|a notebook","연필":"연필|a pencil","지우개":"지우개|an eraser","책상":"책상|a desk","칠판":"칠판|a blackboard","문":"문|a door","할아버지":"할아버지|grandfather","할머니":"할머니|grandmother","남편":"남편|husband","아내":"아내|wife","아들":"아들|son","딸":"딸|daughter","버스":"버스|a bus","택시":"택시|a taxi","컴퓨터":"컴퓨터|a computer","텔레비전":"텔레비전|a television","아이스크림":"아이스크림|ice cream",
+"안녕하세요":"안녕하다|hello (lit. 'are you at peace?')","처음":"처음|the first time","뵙겠습니다":"뵙다|(I) will meet you (very polite)","만나서":"만나다|meeting (you), and so…","반갑습니다":"반갑다|(I am) glad to see you","감사합니다":"감사하다|thank you","고맙습니다":"고맙다|thank you","죄송합니다":"죄송하다|I'm sorry (formal)","미안합니다":"미안하다|I'm sorry","괜찮아요":"괜찮다|it's okay","네":"네|yes; also 'four' (before a counter)","아니요":"아니요|no","안녕히":"안녕히|in peace","가세요":"가다|please go; also 'goes' (honorific)","계세요":"계시다|stay (honorific request)","잘":"잘|well","먹겠습니다":"먹다|(I) will eat — said before a meal","먹었습니다":"먹다|(I) ate — said after a meal",
+"들으세요":"듣다|please listen","따라":"따르다|following (따라 하다 = repeat after)","하세요":"하다|please do; also 'does' (honorific)","읽으세요":"읽다|please read","쓰세요":"쓰다|please write","보세요":"보다|please look","말해":"말하다|say (말해 보다 = try saying)","알겠어요":"알다|(I) understand; got it","모르겠어요":"모르다|(I) don't know","질문":"질문|a question","있어요":"있다|there is; have","다시":"다시|again","한번":"한번|once","말씀해":"말씀하다|say (honorific)","주세요":"주다|please (do for me); please give","천천히":"천천히|slowly",
+/* level 1 */
+"저는":"저|I (humble) + 는 topic","마리아예요":"마리아|Maria + 예요 'am'","필리핀":"필리핀|the Philippines","사람이에요":"사람|person + 이에요 'is' (필리핀 사람 = Filipino)","주부예요":"주부|homemaker + 예요","이분은":"이분|this person (polite) + 은","투안":"투안|Tuan (a name)","씨예요":"씨|Mr./Ms. (after a name) + 예요","씨는":"씨|Mr./Ms. + 는 topic","베트남":"베트남|Vietnam","회사원이에요":"회사원|office worker + 이에요","이":"이|this; two (이 층 = 2nd floor); ㅇ + ㅣ = i","사람은":"사람|person (topic)","아만":"아만|Aman (a name)","우즈베키스탄":"우즈베키스탄|Uzbekistan","대학생이에요":"대학생|university student + 이에요","우리는":"우리|we (topic)","반":"반|a class; half","친구예요":"친구|friend + 예요",
+"여기는":"여기|here (topic)","마리아":"마리아|Maria (a name)","씨":"씨|Mr./Ms. (after a name)","방이에요":"방|room + 이에요","방에":"방|in the room","침대가":"침대|bed (subject)","침대":"침대|bed","옆에":"옆|next to, beside","책상이":"책상|desk (subject)","책상":"책상|desk","위에":"위|on, above","시계가":"시계|clock (subject)","시계":"시계|clock","사진이":"사진|photo (subject)","사진은":"사진|photo (topic)","가족사진이에요":"가족사진|family photo + 이에요","아래에":"아래|under, below","가방이":"가방|bag (subject)","가방":"가방|bag","안에":"안|inside","책이":"책|book (subject)","텔레비전이":"텔레비전|TV (subject)","없어요":"없다|there isn't; don't have","창문":"창문|window","앞에":"앞|in front of","꽃이":"꽃|flower (subject)","그리고":"그리고|and; and then","고양이가":"고양이|cat (subject)","고양이는":"고양이|cat (topic)","어디에":"어디|where (어디에 = where, at what place)",
+"한국어를":"한국어|Korean (object)","배워요":"배우다|learn","책을":"책|book (object)","읽어요":"읽다|read","노래를":"노래|song (object)","들어요":"듣다|listen","드라마를":"드라마|drama (object)","봐요":"보다|see, watch","드라마가":"드라마|drama (subject)","정말":"정말|really","재미있어요":"재미있다|is fun, interesting","그런데":"그런데|but, however","한국어는":"한국어|Korean (topic)","조금":"조금|a little","어려워요":"어렵다|is difficult","축구를":"축구|soccer (object)","좋아해요":"좋아하다|like","오늘":"오늘|today","아파요":"아프다|is sick; hurts","그래서":"그래서|so, therefore","약을":"약|medicine (object)","먹어요":"먹다|eat; take (medicine)","일찍":"일찍|early","자요":"자다|sleep",
+"학교에":"학교|to school","학교에서":"학교|at school","공부해요":"공부하다|study","식당에":"식당|to a restaurant","가요":"가다|go","식당에서":"식당|at the restaurant","비빔밥을":"비빔밥|bibimbap, mixed rice (object)","그다음":"그다음|after that","도서관에":"도서관|to the library","도서관에서":"도서관|in the library","노래방에":"노래방|to a karaoke room","노래방에서":"노래방|at the karaoke room","친구는":"친구|friend (topic)","불러요":"부르다|sing (a song); call","집에":"집|(to) home","와요":"오다|come","집에서":"집|at home","쉬어요":"쉬다|rest",
+"오늘은":"오늘|today (topic)","5월":"5월|May (오월)","5일이에요":"5일|the 5th + 이에요","어린이날이에요":"어린이날|Children's Day + 이에요","어린이날은":"어린이날|Children's Day (topic)","휴일이에요":"휴일|a holiday + 이에요","화요일이에요":"화요일|Tuesday + 이에요","그렇지만":"그렇지만|but, however","주말이":"주말|the weekend (subject; 주말이 아니에요 = isn't the weekend)","아니에요":"아니다|is not","아들이":"아들|son (subject)","수업이":"수업|class, lesson (subject)","오후에":"오후|in the afternoon","가족이":"가족|family (subject)","공원에":"공원|to the park","공원에서":"공원|in the park","아들은":"아들|son (topic)","자전거를":"자전거|bicycle (object)","타요":"타다|ride","내일은":"내일|tomorrow (topic)","수요일이에요":"수요일|Wednesday + 이에요","내일":"내일|tomorrow","생일은":"생일|birthday (topic)","8월":"8월|August (팔월)","15일이에요":"15일|the 15th + 이에요","15일은":"15일|the 15th (topic)","광복절이에요":"광복절|Liberation Day + 이에요","생일은":"생일|birthday (topic)","항상":"항상|always",
+"아침":"아침|morning","여섯":"여섯|six (native number)","시에":"시|o'clock (시에 = at … o'clock)","일어나요":"일어나다|get up","일곱":"일곱|seven","회사에":"회사|to the company, to work","출근해요":"출근하다|go to work","아홉":"아홉|nine","시부터":"시|o'clock (부터 = from)","시까지":"시|o'clock (까지 = until)","일해요":"일하다|work","점심시간은":"점심시간|lunchtime (topic)","열두":"열두|twelve","한":"한|one (before a counter)","시까지예요":"시|o'clock (까지 = until) + 예요","점심에":"점심|at lunch","동료하고":"동료|with a coworker (하고 = with)","김밥을":"김밥|gimbap, seaweed rice roll (object)","퇴근해요":"퇴근하다|leave work","저녁에는":"저녁|in the evening (topic)","텔레비전은":"텔레비전|TV (topic)","안":"안|not (before a verb)","커피도":"커피|coffee, too / either","마셔요":"마시다|drink","밤에":"밤|at night","토요일에는":"토요일|on Saturdays (topic)","늦게":"늦다|late (adverb)",
+"배가":"배|stomach (subject)","고파요":"고프다|is hungry (배가 고프다)","어서":"어서|please (어서 오세요 = welcome)","오세요":"오다|please come; also 'comes' (honorific)","여기":"여기|here","앉으세요":"앉다|please sit","메뉴를":"메뉴|menu (object)","비빔밥":"비빔밥|bibimbap","김치찌개":"김치찌개|kimchi stew","불고기가":"불고기|bulgogi, marinated beef (subject)","김치찌개를":"김치찌개|kimchi stew (object)","먹고":"먹다|eat (먹고 싶다 = want to eat)","싶어요":"싶다|want to","저기요":"저기요|excuse me (to call staff)","하나":"하나|one","물은":"물|water (topic)","저기에":"저기|over there","셀프예요":"셀프|self-service + 예요","김치찌개가":"김치찌개|kimchi stew (subject)","나와요":"나오다|come out, be served","맛있게":"맛있다|deliciously (맛있게 드세요 = enjoy your meal)","드세요":"드시다|please eat (honorific)","맛있어요":"맛있다|is delicious","다음에는":"다음|next time (topic)","불고기를":"불고기|bulgogi (object)",
+"마트에":"마트|to the supermarket","갑니다":"가다|goes (formal)","비누하고":"비누|soap and (하고 = and)","휴지를":"휴지|tissue, toilet paper (object)","삽니다":"사다|buys (formal)","사과":"사과|apple","세":"세|three (before a counter)","개하고":"개|item(s) (counter) + 하고 'and'","우유":"우유|milk","병도":"병|bottle(s) (counter) + 도 'also'","모두":"모두|all, in total","얼마입니까":"얼마|how much + 입니까 'is it?' (formal)","만":"만|ten thousand","이천":"이천|two thousand","원입니다":"원|won + 입니다 'it is' (formal)","만":"만|ten thousand","원짜리":"원짜리|a … won bill/coin","장하고":"장|sheet(s) (counter for paper, bills) + 하고 'and'","천":"천|one thousand","두":"두|two (before a counter)","장을":"장|sheet(s) (object)","냅니다":"내다|pays (formal)","봉투가":"봉투|bag, envelope (subject)","필요합니까":"필요하다|is (it) needed? (formal question)","봉투는":"봉투|bag (topic)","백":"백|one hundred","장":"장|sheet (counter)","가방을":"가방|bag (object)","가지고":"가지다|having, taking (가지고 오다 = bring)","옵니다":"오다|comes (formal)",
+"지난":"지난|last, past","주말에":"주말|on the weekend","친구를":"친구|friend (object)","만났어요":"만나다|met","두":"두|two (before a counter)","사람은":"사람|people (topic)","산책했어요":"산책하다|took a walk","날씨가":"날씨|weather (subject)","좋았어요":"좋다|was good","사진도":"사진|photos, too","찍었어요":"찍다|took (a photo)","점심에는":"점심|at lunch (topic)","치킨을":"치킨|fried chicken (object)","먹었어요":"먹다|ate","치킨이":"치킨|chicken (subject)","맛있었어요":"맛있다|was delicious","오후에는":"오후|in the afternoon (topic)","시장에":"시장|to the market","갔어요":"가다|went","시장에서":"시장|at the market","과일하고":"과일|fruit and (하고)","채소를":"채소|vegetables (object)","샀어요":"사다|bought","과일이":"과일|fruit (subject)","쌌어요":"싸다|was cheap","영화를":"영화|movie (object)","봤어요":"보다|saw, watched","피곤했어요":"피곤하다|was tired","그래도":"그래도|even so, still","즐거웠어요":"즐겁다|was fun",
+"김민지예요":"김민지|Kim Minji (a name) + 예요","가족을":"가족|family (object)","소개해요":"소개하다|introduce","할아버지는":"할아버지|grandfather (topic)","일흔":"일흔|seventy (native number)","살이세요":"살|years old + 이세요 'is' (honorific)","매일":"매일|every day","산에":"산|to the mountain","아버지는":"아버지|father (topic)","회사원이세요":"회사원|office worker + 이세요 (honorific)","일이":"일|work (subject)","많으시지만":"많다|has a lot (honorific), but…","주말에는":"주말|on weekends (topic)","요리를":"요리|cooking (object)","어머니는":"어머니|mother (topic)","선생님이세요":"선생님|teacher + 이세요 (honorific)","영어를":"영어|English (object)","가르치세요":"가르치다|teaches (honorific)","바쁘시지만":"바쁘다|is busy (honorific), but…","웃으세요":"웃다|smiles (honorific)","오빠는":"오빠|older brother (said by a woman; topic)","군인이에요":"군인|soldier + 이에요","지금":"지금|now","대학생이에요":"대학생|university student + 이에요","가족은":"가족|family (topic)","다섯":"다섯|five","명이에요":"명|people (counter) + 이에요","강아지도":"강아지|puppy, too","마리":"마리|animal(s) (counter)","있어요":"있다|there is; have",
+"8일은":"8일|the 8th (topic)","어버이날이에요":"어버이날|Parents' Day + 이에요","어버이날에":"어버이날|on Parents' Day","사람들은":"사람|people (들 plural, topic)","부모님께":"부모님|to (one's) parents (께 = honorific 'to')","카네이션을":"카네이션|carnation (object)","드려요":"드리다|give (to someone respected)","시어머니께":"시어머니|to (her) mother-in-law (husband's mother)","꽃을":"꽃|flowers (object)","드렸어요":"드리다|gave (to someone respected)","남편은":"남편|husband (topic)","아버님께":"아버님|to father (polite; here father-in-law)","용돈을":"용돈|pocket money (object)","할머니께":"할머니|to grandmother","편지를":"편지|letter (object)","썼어요":"쓰다|wrote","편지에":"편지|in the letter","사랑해요를":"사랑하다|'I love you' (quoted, object)","할머니는":"할머니|grandmother (topic)","기뻐하셨어요":"기뻐하다|was happy (honorific, past)","저녁에":"저녁|in the evening","가족에게":"가족|for the family (에게 = to, for)","음식을":"음식|food (object)","만들어":"만들다|make (만들어 주다 = make for someone)","줬어요":"주다|gave; did for someone","시어머니가":"시어머니|mother-in-law (subject)","말씀하셨어요":"말씀하다|said (honorific)","고마워":"고맙다|thanks (casual)","우리":"우리|our; we","며느리":"며느리|daughter-in-law","씨도":"씨|Mr./Ms. + 도 'too'","행복했어요":"행복하다|was happy",
+"다음":"다음|next","달에":"달|month (다음 달에 = next month)","휴가가":"휴가|vacation (subject)","부산에":"부산|to Busan","갈":"가다|will go (갈 거예요)","거예요":"거예요|will, going to (future ending)","부산은":"부산|Busan (topic)","바다가":"바다|the sea (subject)","있고":"있다|has, and…","음식이":"음식|food (subject)","해운대에서":"해운대|at Haeundae (a beach)","수영할":"수영하다|will swim","생선회를":"생선회|raw fish, sashimi (object)","먹을":"먹다|will eat","고향에":"고향|to one's hometown, home country","고향에서":"고향|in one's hometown","만나고":"만나다|meet, and…","친구들도":"친구|friends (들) too","만날":"만나다|will meet","휴가에":"휴가|during the vacation","쉴":"쉬다|will rest","낮에는":"낮|during the day (topic)","쉬고":"쉬다|rest, and…","밤에는":"밤|at night (topic)","읽을":"읽다|will read","여러분은":"여러분|everyone, you all (topic)","뭐":"뭐|what","하고":"하다|do (하고 싶다 = want to do)",
+"어머니가":"어머니|mother (subject)","한국에":"한국|to Korea","어머니를":"어머니|mother (object)","만나러":"만나다|in order to meet","공항에":"공항|to the airport","어떻게":"어떻게|how","택시는":"택시|taxi (topic)","공항버스로":"공항버스|by airport bus","공항버스는":"공항버스|airport bus (topic)","시간쯤":"시간|about … hour(s) (쯤 = about)","걸려요":"걸리다|takes (time)","교통카드로":"교통카드|with a transit card","버스":"버스|bus","요금을":"요금|fare, fee (object)","내요":"내다|pay","날":"날|day","시내":"시내|downtown","구경을":"구경|sightseeing (object)","하러":"하다|in order to do","나갔어요":"나가다|went out","지하철로":"지하철|by subway","박물관에":"박물관|to a museum","지하철은":"지하철|subway (topic)","편해":"편하다|is convenient (casual)",
+"민지":"민지|Minji (a name)","토요일에":"토요일|on Saturday","같이":"같이|together","영화":"영화|a movie","볼까요":"보다|shall we see?","미안해요":"미안하다|I'm sorry","못":"못|can't (before a verb)","토요일은":"토요일|Saturday (topic)","생신이에요":"생신|birthday (honorific) + 이에요","그럼":"그럼|then, in that case","일요일은":"일요일|Sunday (topic)","어때요":"어떻다|how is…?","좋아요":"좋다|good, okay","몇":"몇|what (number), how many","만날까요":"만나다|shall we meet?","오후":"오후|afternoon, p.m.","시에는":"시|at … o'clock (topic)","태권도":"태권도|taekwondo","학원에":"학원|to a private academy, class","시는":"시|o'clock (topic)","어디에서":"어디|where (에서 = at)","영화관":"영화관|movie theater","만나요":"만나다|let's meet; meet","일요일에":"일요일|on Sunday",
+"덥네요":"덥다|it's hot! (-네요 = noticing)","어제보다":"어제|than yesterday (보다 = than)","더":"더|more","더워요":"덥다|is hot","대구는":"대구|Daegu (topic)","서울보다":"서울|than Seoul","필리핀도":"필리핀|the Philippines, too","여름은":"여름|summer (topic)","습하네요":"습하다|it's humid! (-네요)","어느":"어느|which","계절을":"계절|season (object)","가을을":"가을|autumn (object)","가을은":"가을|autumn (topic)","시원하고":"시원하다|is cool, and…","하늘이":"하늘|sky (subject)","맑아요":"맑다|is clear","겨울을":"겨울|winter (object)","눈이":"눈|snow (subject)","눈을":"눈|snow (object)","한국에서":"한국|in Korea","비가":"비|rain (subject)","오네요":"오다|it's coming! (비가 오다 = it rains)","우산":"우산|umbrella","써요":"쓰다|use (an umbrella); write","여름":"여름|summer",
+"어제":"어제|yesterday","아팠어요":"아프다|hurt; was sick","라면을":"라면|ramyeon, instant noodles (object)","많이":"많이|a lot","먹어서":"먹다|because (he) ate","아침에":"아침|in the morning","병원에":"병원|to the hospital, the doctor","내과에":"내과|to internal medicine (clinic)","의사":"의사|doctor","물어보셨어요":"물어보다|asked (honorific)","어디가":"어디|where (subject)","아프세요":"아프다|hurts (honorific question)","아파서":"아프다|because (it) hurts","밥을":"밥|rice, a meal (object)","못":"못|can't","며칠":"며칠|a few days","동안":"동안|for, during","매운":"맵다|spicy (describing)","먹는":"먹다|eating (먹는 것 = eating)","것은":"것|thing (topic) — 먹는 것은 = eating","좋아요":"좋다|good, okay","약은":"약|medicine (topic)","하루에":"하루|a day (하루에 = per day)","번":"번|time(s) (counter)","약국에서":"약국|at the pharmacy","가는":"가다|going (가는 것 = going)","처음이었어요":"처음|the first time + 이었어요 'was'","선생님이":"선생님|doctor, teacher (subject)","친절해서":"친절하다|because (he) was kind","괜찮았어요":"괜찮다|was okay",
+"박물관":"박물관|museum","입구에":"입구|at the entrance","안내문이":"안내문|a notice, a sign (subject)","있었어요":"있다|there was","안에서":"안|inside (안에서 = inside, in)","먹지":"먹다|eat (먹지 마세요 = don't eat)","마세요":"말다|please don't","큰":"크다|big, loud (describing)","소리로":"소리|in a voice (큰 소리로 = loudly)","이야기하지":"이야기하다|talk (이야기하지 마세요 = don't talk)","작품을":"작품|artwork (object)","만지지":"만지다|touch (만지지 마세요 = don't touch)","직원에게":"직원|to a staff member","물어봤어요":"물어보다|asked","화장실이":"화장실|restroom (subject)","이쪽으로":"이쪽|this way","쭉":"쭉|straight on","왼쪽으로":"왼쪽|to the left","층에는":"층|floor (이 층 = second floor; topic)","한글":"한글|Hangul, the Korean alphabet","전시가":"전시|exhibition (subject)","사진을":"사진|photo (object)","찍고":"찍다|take (찍고 싶다 = want to take)","싶었어요":"싶다|wanted to","직원이":"직원|staff member (subject)","여기에서는":"여기|here (에서는 = at here, topic)","찍지":"찍다|take (찍지 마세요 = don't take)","마세요라고":"말다|'please don't' (quoted with 라고)","했어요":"하다|said; did","공책에":"공책|in a notebook","그림을":"그림|picture, drawing (object)","그렸어요":"그리다|drew",
+"요즘":"요즘|these days","바쁘지요":"바쁘다|busy, right? (-지요 = checking)","회사":"회사|company, work","많아요":"많다|is a lot, many","생활은":"생활|life (topic)","힘든데":"힘들다|is hard, but…","음식은":"음식|food (topic)","맛있는데":"맛있다|is delicious, but…","좀":"좀|a bit","매워요":"맵다|is spicy","어려운데":"어렵다|is difficult, but…","친구들이":"친구|friends (들, subject)","도와줘요":"도와주다|help (me)","잘하지요":"잘하다|are good at it, right?","아직":"아직|still, yet","못해요":"못하다|can't do (well)","조금씩":"조금씩|little by little","드라마를":"드라마|drama (object)","이해해요":"이해하다|understand","대단해요":"대단하다|is amazing, great","단계도":"단계|level, stage, too","공부해요":"공부하다|study; let's study",
+"시어머니":"시어머니|mother-in-law (husband's mother)","앞에서":"앞|in front of (에서 = at)","요즘은":"요즘|these days (topic)"
 };
 
 </script>
@@ -307,28 +584,31 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const key=t=>String(t).replace(/[^가-힣0-9]/g,'');
 const pad=n=>String(n).padStart(2,'0');
 const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-const LV={1:'Starter',2:'Everyday',3:'Storyteller',4:'Written Korean'};
-const LVD={1:'short present-tense sentences',2:'past tense and simple links',3:'longer, connected stories',4:'newspaper and book style'};
+const LV={0:'기초 · Hangul',1:'초급 1 · Beginner 1'};
+const LVD={0:'letters, sounds and first words',1:'18 units, two grammar points each'};
 const ICON_PLAY='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>';
-let S={v:1,start:0,known:{},learn:{},done:{},days:{},font:26,en:false,rate:0.85};
-const APP=!!(window.Android&&window.Android.speak);const WEBV=2;let apiKey='';try{apiKey=localStorage.getItem('hanip_key')||''}catch(e){}
-let MY=[],libLv=0,cur=null,tapped=new Set(),selTok=null,playing=false,webQ=null,lastAct=0,secs=0;
+let S={v:1,track:'',known:{},learn:{},done:{},days:{},font:26,en:false,rate:0.85};
+const APP=!!(window.Android&&window.Android.speak);const WEBV=3;let apiKey='';try{apiKey=localStorage.getItem('hanip_key')||''}catch(e){}
+let MY=[],libLv=-1,cur=null,tapped=new Set(),selTok=null,playing=false,webQ=null,lastAct=0,secs=0;
 let db=null,docRef=null,tts=null,sample=null,saving=false,dirty=false;
 try{const l=JSON.parse(localStorage.getItem('hanip')||'null');if(l&&l.v)S=Object.assign(S,l);const m=JSON.parse(localStorage.getItem('hanip_my')||'[]');MY=m.map(norm).filter(Boolean)}catch(e){}
 
 const GL={};for(const k in G){const[l,m]=G[k].split('|');GL[l]=GL[l]||m}
 function toks(ko,wm){return ko.split(/\s+/).filter(Boolean).map(sur=>{const k=key(sur);let g=(wm&&wm[k])||null;if(!g&&G[k]){const p=G[k].split('|');g=[p[0],p[1]]}return{sur,k,l:g?g[0]:k,m:g?g[1]:''}})}
 function prep(st){st.sent.forEach(s=>s.t=toks(s.ko,s.wm));st.all=st.sent.flatMap(s=>s.t).filter(t=>t.k&&!/^\d+$/.test(t.k));return st}
-const BUILT=B.map(b=>prep({id:b.id,lv:b.lv,title:b.t,en:b.e,sent:b.s.map(([ko,en])=>({ko,en}))}));
-function norm(v){try{if(!v||!Array.isArray(v.s))return null;const sent=v.s.slice(0,30).filter(x=>x&&typeof x.ko==='string').map(x=>{const wm={};(Array.isArray(x.w)?x.w:[]).forEach(w=>{if(Array.isArray(w)&&w.length>=3)wm[key(w[0])]=[String(w[1]).slice(0,40),String(w[2]).slice(0,120)]});return{ko:x.ko.slice(0,300),en:String(x.en||'').slice(0,400),wm,w:x.w}});if(!sent.length)return null;return prep({id:String(v.id||('m'+Date.now())),lv:Math.min(4,Math.max(1,+v.lv||2)),title:String(v.title||'새 이야기').slice(0,60),en:String(v.en||'').slice(0,80),sent,mine:true,topic:String(v.topic||'').slice(0,120),ts:+v.ts||Date.now()})}catch(e){return null}}
-function raw(st){return{id:st.id,lv:st.lv,title:st.title,en:st.en,topic:st.topic,ts:st.ts,s:st.sent.map(s=>({ko:s.ko,en:s.en,w:s.w||[]}))}}
+const BUILT=B.map(b=>prep({id:b.id,lv:b.lv,u:b.u,g:b.g||[],c:b.c||'',drill:b.lv===0,title:b.t,en:b.e,sent:b.s.map(([ko,en])=>({ko,en}))}));
+const UNITS=BUILT.filter(s=>s.lv===1);
+const ulab=s=>s.mine?(s.u?'For you · '+s.u+'과':'Written for you'):s.lv===0?'Level 0 · lesson '+s.u:'Level 1 · '+s.u+'과';
+const gchips=s=>s.g&&s.g.length?`<div class="gram">${s.g.map(([f,m])=>`<span><b>${esc(f)}</b>${esc(m)}</span>`).join('')}</div>`:'';
+function norm(v){try{if(!v||!Array.isArray(v.s))return null;const sent=v.s.slice(0,30).filter(x=>x&&typeof x.ko==='string').map(x=>{const wm={};(Array.isArray(x.w)?x.w:[]).forEach(w=>{if(Array.isArray(w)&&w.length>=3)wm[key(w[0])]=[String(w[1]).slice(0,40),String(w[2]).slice(0,120)]});return{ko:x.ko.slice(0,300),en:String(x.en||'').slice(0,400),wm,w:x.w}});if(!sent.length)return null;return prep({id:String(v.id||('m'+Date.now())),lv:1,u:Math.min(18,Math.max(0,+v.u||0)),g:(UNITS.find(x=>x.u===+v.u)||{}).g||[],title:String(v.title||'새 이야기').slice(0,60),en:String(v.en||'').slice(0,80),sent,mine:true,topic:String(v.topic||'').slice(0,120),ts:+v.ts||Date.now()})}catch(e){return null}}
+function raw(st){return{id:st.id,lv:st.lv,u:st.u,title:st.title,en:st.en,topic:st.topic,ts:st.ts,s:st.sent.map(s=>({ko:s.ko,en:s.en,w:s.w||[]}))}}
 const all=()=>[...MY.slice().sort((a,b)=>b.ts-a.ts),...BUILT];
 function cov(st){if(!st.all.length)return 0;let k=0;for(const t of st.all)if(S.known[t.l])k++;return k/st.all.length}
 const nKnown=()=>Object.keys(S.known).length;
-function suggestLv(){const n=nKnown();if(n<40)return S.start||1;if(n<150)return Math.max(S.start||1,2);if(n<400)return Math.max(S.start||1,3);return 4}
-function recommend(){const un=all().filter(s=>!S.done[s.id]);if(!un.length)return null;if(nKnown()<15){const st=S.start||1;return un.filter(s=>!s.mine).sort((a,b)=>Math.abs(a.lv-st)-Math.abs(b.lv-st)||a.lv-b.lv)[0]||un[0]}let best=un[0],bs=-1;for(const s of un){const c=cov(s);const sc=(c>=.85&&c<=.98)?10+s.lv/10+(s.mine?.05:0):(5-s.lv)+c;if(sc>bs){bs=sc;best=s}}return best}
+function nextUnit(){const n=UNITS.find(s=>!S.done[s.id]);return n?n.u:18}
+function recommend(){const from=S.track==='1'?1:0;const n=BUILT.find(s=>s.lv>=from&&!S.done[s.id]);if(n)return n;return MY.slice().sort((a,b)=>b.ts-a.ts).find(s=>!S.done[s.id])||null}
 function stripe(c){return`<div class="stripe" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(c*100)}" aria-label="Familiar words"><i style="width:${Math.round(c*100)}%"></i></div>`}
-function famTxt(st){const c=cov(st);if(!nKnown())return st.all.length+' words';const nw=new Set(st.all.filter(t=>!S.known[t.l]).map(t=>t.l)).size;return Math.round(c*100)+'% familiar · '+nw+' new'}
+function famTxt(st){if(st.drill)return st.sent.length+' items to hear and read';const c=cov(st);if(!nKnown())return st.all.length+' words';const nw=new Set(st.all.filter(t=>!S.known[t.l]).map(t=>t.l)).size;return Math.round(c*100)+'% familiar · '+nw+' new'}
 
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,2600)}
 function save(){try{localStorage.setItem('hanip',JSON.stringify(S))}catch(e){}if(!docRef)return;dirty=true;if(!saving)flush()}
@@ -338,16 +618,16 @@ function saveMine(st){try{localStorage.setItem('hanip_my',JSON.stringify(MY.slic
 /* ---------- library ---------- */
 function renderLib(){
  const r=recommend(),h=$('#hero');
- if(!S.start&&!nKnown()){h.innerHTML=`<div class="lab">어서 오세요 — welcome</div><h1 class="big kt">한입</h1><div class="hsub">Korean, one bite of understandable input at a time. Where are you starting from?</div><div class="start">${[1,2,3,4].map(n=>`<button data-start="${n}">${n===1?'Total beginner':n===2?'I know some basics':n===3?'Intermediate':'Advanced'}</button>`).join('')}</div>`}
- else if(!r){h.innerHTML=`<div class="lab">All caught up</div><h1 class="big kt">다 읽었어요!</h1><div class="hsub">You've finished every story. Ask Claude for a new one at your level.</div><button class="pri go" data-go="new">Get a new story</button>`}
- else{const c=cov(r);h.innerHTML=`<div class="hcard"><div><div class="lab">${S.start&&!nKnown()?'Start here':'Next for you'} · Level ${r.lv} ${esc(LV[r.lv])}</div><h1 class="big kt">${esc(r.title)}</h1><div class="hsub">${esc(r.en)}</div><div class="meta"><span>${r.sent.length} sentences</span><span>${esc(famTxt(r))}</span>${r.mine?'<span>Written for you</span>':''}</div>${stripe(c)}<button class="pri go" data-open="${esc(r.id)}">Read &amp; listen</button></div><div class="saek" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>`}
- $('#lvchips').innerHTML=[0,1,2,3,4].map(n=>`<button data-lv="${n}" class="${libLv===n?'on':''}">${n?('Level '+n):'All levels'}</button>`).join('');
- const list=all().filter(s=>!libLv||s.lv===libLv);
+ if(!S.track){h.innerHTML=`<div class="lab">어서 오세요 — welcome</div><h1 class="big kt">한입</h1><div class="hsub">Korean through the KIIP course, one bite of understandable input at a time. Where are you starting from?</div><div class="start"><button data-start="0">Start with Hangul (Level 0)</button><button data-start="1">I can read Hangul (Level 1)</button></div>`}
+ else if(!r){h.innerHTML=`<div class="lab">All caught up</div><h1 class="big kt">다 읽었어요!</h1><div class="hsub">You've finished KIIP Level 0 and Level 1. Ask Claude for more stories on any unit.</div><button class="pri go" data-go="new">Get a new story</button>`}
+ else{const c=cov(r);h.innerHTML=`<div class="hcard"><div><div class="lab">Next for you · ${esc(ulab(r))}</div><h1 class="big kt">${esc(r.title)}</h1><div class="hsub">${esc(r.en)}</div>${gchips(r)}<div class="meta"><span>${esc(famTxt(r))}</span></div>${r.drill?'':stripe(c)}<button class="pri go" data-open="${esc(r.id)}">Read &amp; listen</button></div><div class="saek" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>`}
+ $('#lvchips').innerHTML=[[-1,'Everything'],[0,'Level 0 · 기초'],[1,'Level 1 · 초급 1']].map(([n,t])=>`<button data-lv="${n}" class="${libLv===n?'on':''}">${t}</button>`).join('');
+ const list=all().filter(s=>libLv<0||s.lv===libLv);
  const groups=[];if(list.some(s=>s.mine))groups.push(['Written for you','your own stories',list.filter(s=>s.mine)]);
- for(const n of [1,2,3,4]){const g=list.filter(s=>!s.mine&&s.lv===n);if(g.length)groups.push(['Level '+n+' · '+LV[n],LVD[n],g])}
+ for(const n of [0,1]){const g=list.filter(s=>!s.mine&&s.lv===n);if(g.length)groups.push(['Level '+n+' · '+LV[n],LVD[n],g])}
  $('#shelves').innerHTML=groups.map(([t,d,g])=>`<h2 class="lvh">${esc(t)} <span>${esc(d)}</span></h2><div class="grid">${g.map(card).join('')}</div>`).join('');
 }
-function card(s){const d=S.done[s.id];return`<button class="sc" data-open="${esc(s.id)}"><span class="kt">${esc(s.title)}</span><small>${esc(s.en)}</small>${stripe(cov(s))}<span class="row"><span>${esc(famTxt(s))}</span>${d?'<span class="done">Read ✓</span>':`<span>${s.sent.length} lines</span>`}</span></button>`}
+function card(s){const d=S.done[s.id];return`<button class="sc" data-open="${esc(s.id)}"><span class="ul">${esc(ulab(s))}${s.g&&s.g.length&&s.lv?' · '+esc(s.g.map(x=>x[0]).join(' · ')):''}</span><span class="kt">${esc(s.title)}</span><small>${esc(s.en)}</small>${s.drill?'':stripe(cov(s))}<span class="row"><span>${esc(famTxt(s))}</span>${d?'<span class="done">Read ✓</span>':`<span>${s.sent.length} lines</span>`}</span></button>`}
 
 /* ---------- reader ---------- */
 function openStory(id){cur=all().find(s=>s.id===id);if(!cur)return;tapped=new Set();selTok=null;secs=0;lastAct=Date.now();renderReader();$('#reader').hidden=false;$('#reader').scrollTop=0;document.body.style.overflow='hidden'}
@@ -355,15 +635,16 @@ function closeReader(){stopAudio();$('#reader').hidden=true;$('#sheet').hidden=t
 function wcls(t){return'w'+(S.known[t.l]?' k':'')+(S.learn[t.l]?' l':'')}
 function renderReader(){const st=cur;const fz=S.font;
  $('#reader').innerHTML=`<div class="rbar"><div class="wrap"><button data-act="back" aria-label="Back to library">← Back</button><span class="ttl kt">${esc(st.title)}</span><button class="play" data-act="all" id="playAll">${playing?'■ Stop':'▶ Listen'}</button><select id="rate" aria-label="Speed" style="width:auto;min-height:44px;background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.3)">${[[.7,'Slow'],[.85,'Easy'],[1,'Natural']].map(([v,n])=>`<option value="${v}" ${S.rate==v?'selected':''} style="color:#000">${n}</option>`).join('')}</select><button data-act="fs-" aria-label="Smaller text">A−</button><button data-act="fs+" aria-label="Larger text">A+</button><button data-act="en" aria-pressed="${S.en}">${S.en?'Hide English':'English'}</button></div></div>
- <div class="wrap"><div class="rhead"><div class="kt">${esc(st.title)}</div><p>${esc(st.en)} · Level ${st.lv} · tap any word for its meaning</p></div>
+ <div class="wrap"><div class="rhead"><div class="kt">${esc(st.title)}</div><p>${esc(st.en)} · ${esc(ulab(st))} · tap any word for its meaning</p>${gchips(st)}</div>
  ${st.sent.map((s,i)=>`<div class="sen" id="s${i}"><button class="sp" data-say="${i}" aria-label="Play sentence ${i+1}">${ICON_PLAY}</button><div><p class="ko" style="font-size:${fz}px">${s.t.map((t,j)=>t.k?`<span class="${wcls(t)}" data-i="${i}" data-j="${j}">${esc(t.sur)}</span>`:esc(t.sur)).join(' ')}</p>${S.en?`<p class="en">${esc(s.en)}</p>`:`<button class="mean" data-mean="${i}">meaning</button><p class="en" hidden>${esc(s.en)}</p>`}</div></div>`).join('')}
+ ${st.c?`<div class="cult"><b>Culture note</b><p>${esc(st.c)}</p></div>`:''}
  <div class="fin"><h3>Finished reading?</h3><div>How much of the story did you follow? There's no wrong answer — it just helps pick your next one.</div><div class="opts"><button data-fin="3">Almost all of it</button><button data-fin="2">Most of it</button><button data-fin="1">Only some</button></div>${st.mine?'<div style="margin-top:16px"><button data-act="del" id="delBtn">Delete this story</button></div>':''}</div></div>`;
  $('#rate').onchange=e=>{S.rate=+e.target.value;save()};
 }
 function showSheet(i,j){const t=cur.sent[i].t[j];selTok=t;document.querySelectorAll('.w.sel').forEach(e=>e.classList.remove('sel'));const el=document.querySelector(`.w[data-i="${i}"][data-j="${j}"]`);if(el)el.classList.add('sel');
- if(!tapped.has(t.l)){tapped.add(t.l);S.learn[t.l]=(S.learn[t.l]||0)+1;delete S.known[t.l];save();document.querySelectorAll('.w').forEach(e=>{const tt=cur.sent[e.dataset.i].t[e.dataset.j];if(tt.l===t.l){e.classList.add('l');e.classList.remove('k')}})}
+ if(!cur.drill&&!tapped.has(t.l)){tapped.add(t.l);S.learn[t.l]=(S.learn[t.l]||0)+1;delete S.known[t.l];save();document.querySelectorAll('.w').forEach(e=>{const tt=cur.sent[e.dataset.i].t[e.dataset.j];if(tt.l===t.l){e.classList.add('l');e.classList.remove('k')}})}
  const sh=$('#sheet');sh.innerHTML=`<div class="wrap"><div><div class="kt">${esc(t.k)}</div><div class="lm">from <span class="kt">${esc(t.l)}</span></div></div><button data-act="x" aria-label="Close">✕</button><div class="gl">${esc(t.m||'No note for this word — the sentence meaning may help.')}</div><div class="acts"><button data-act="sayw">${ICON_PLAY} Hear it</button><button data-act="knew">I knew this one</button></div></div>`;sh.hidden=false;say(t.k)}
-function finish(r){for(const t of cur.all){if(!tapped.has(t.l)){S.known[t.l]=1;delete S.learn[t.l]}}S.done[cur.id]={r,t:Date.now()};save();const msg=r===1?'Thanks — next time we\'ll suggest something a little easier.':'Nice. '+nKnown()+' words you know now.';closeReader();toast(msg);location.hash='#library';window.scrollTo(0,0)}
+function finish(r){if(!cur.drill)for(const t of cur.all){if(!tapped.has(t.l)){S.known[t.l]=1;delete S.learn[t.l]}}S.done[cur.id]={r,t:Date.now()};save();const msg=r===1?'Thanks — next time we\'ll suggest something a little easier.':cur.drill?'Nice. On to the next lesson.':'Nice. '+nKnown()+' words you know now.';closeReader();toast(msg);location.hash='#library';window.scrollTo(0,0)}
 
 /* ---------- audio ---------- */
 function hl(i){document.querySelectorAll('.sen.cur').forEach(e=>e.classList.remove('cur'));const e=$('#s'+i);if(e){e.classList.add('cur');e.scrollIntoView({block:'center',behavior:'smooth'})}}
@@ -381,26 +662,28 @@ setInterval(()=>{if(!cur||document.hidden)return;if(!playing&&Date.now()-lastAct
 const TOPICS=[['일상','daily life'],['음식','food and cooking'],['여행','travel in Korea'],['한국 문화','Korean culture and holidays'],['직장','work and the office'],['가족','family'],['자연','nature and seasons'],['쇼핑','shopping'],['대학교','university life'],['건강','health and exercise']];
 let topic=TOPICS[0][1],genLen=10,genCtl=null;
 function renderNew(){$('#topics').innerHTML=TOPICS.map(([k,e])=>`<button data-topic="${esc(e)}" class="${topic===e&&!$('#topicTxt').value?'on':''}"><span class="kt">${k}</span> · ${esc(e.split(' ')[0])}</button>`).join('');
- const sl=$('#genLv');const lv=+sl.value||suggestLv();sl.innerHTML=[1,2,3,4].map(n=>`<option value="${n}" ${n===lv?'selected':''}>Level ${n} · ${LV[n]} — ${LVD[n]}</option>`).join('');
+ const sl=$('#genLv');const uu=+sl.value||nextUnit();sl.innerHTML=UNITS.map(s=>`<option value="${s.u}" ${s.u===uu?'selected':''}>${s.u}과 · ${esc(s.title)} — ${esc(s.g.map(x=>x[0]).join(', '))}</option>`).join('');
  const kb=$('#keyBox');kb.hidden=!(APP&&!sample);
  if(APP&&!sample){$('#apiKey').value=apiKey;$('#genBtn').disabled=!apiKey}
  else if(!sample){$('#genBtn').disabled=true;const o=$('#genOut');o.hidden=false;o.textContent=window.claude?'Connecting to Claude…':'Story writing needs Claude. Open this app on claude.ai while signed in to use it.'}
  const m=MY.slice().sort((a,b)=>b.ts-a.ts);$('#mineList').innerHTML=m.length?`<h3>Your stories</h3><div class="grid">${m.map(card).join('')}</div>`:''}
 async function viaApi(prompt,signal){const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal,headers:{'content-type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:6000,messages:[{role:'user',content:prompt}]})});if(r.status===401||r.status===403)throw{code:'badkey'};if(r.status===429||r.status===529)throw{code:'rate_limited'};if(!r.ok)throw{code:'http'};const j=await r.json();const t=(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('');return JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1))}
-async function generate(){if(!sample&&!(APP&&apiKey))return;const lv=+$('#genLv').value||1;const tp=($('#topicTxt').value.trim()||topic).slice(0,120);const o=$('#genOut');o.hidden=false;o.textContent='Writing your story… this takes about half a minute.';$('#genBtn').disabled=true;
- const known=Object.keys(S.known).slice(-300).join(', ');const LVP={1:'absolute beginner: very short sentences (3–6 words), present tense 해요체 only, concrete high-frequency words',2:'beginner: short sentences in 해요체, present and past tense, simple links like 그리고, 그래서, -고, -지만, -아서/어서',3:'intermediate: natural 해요체 narrative with -면, -는데, -기 때문에, -(으)ㄹ 거예요, simple quoted speech',4:'upper-intermediate: written 한다체 like a short magazine or encyclopedia piece'};
+async function generate(){if(!sample&&!(APP&&apiKey))return;const lv=1,un=+$('#genLv').value||1;const unit=UNITS.find(s=>s.u===un);const upto=UNITS.filter(s=>s.u<=un).map(s=>s.u+'과 '+s.g.map(x=>x[0]).join(', ')).join('; ');const tp=($('#topicTxt').value.trim()||topic).slice(0,120);const o=$('#genOut');o.hidden=false;o.textContent='Writing your story… this takes about half a minute.';$('#genBtn').disabled=true;
+ const known=Object.keys(S.known).slice(-300).join(', ');
  const prompt=`You write comprehensible input for an adult learner of Korean, following Stephen Krashen's i+1 idea: the learner should understand almost everything from words they know plus context.
-Write one short, interesting, natural story in Korean about: ${tp}.
-Level: ${LVP[lv]}.
+The learner follows KIIP (Korea Immigration and Integration Program), textbook 한국어와 한국문화 초급 1, and has reached unit ${un}: "${unit?unit.title:''}" (${unit?unit.en:''}).
+Grammar taught so far, by unit: ${upto}.
+Use ONLY grammar from that list plus fixed everyday expressions. Use this unit's grammar (${unit?unit.g.map(x=>x[0]+' = '+x[1]).join('; '):''}) naturally several times. Use 해요체 (or -습니다 where the unit teaches it). Keep sentences short.
+Write one short, interesting, natural story in Korean about: ${tp}. Life in Korea as an immigrant, worker, student or family member is a good setting.
 Length: exactly ${genLen} sentences, forming a coherent story with a small point or twist.
-${known?`Words the learner already knows (dictionary forms): ${known}.\nBuild the story mostly from these and very common words. Introduce at most ${lv<3?4:6} new words, and make each one guessable from context or repetition.`:'The learner knows almost no Korean yet: keep vocabulary extremely common and repeat key words.'}
-Use correct standard Korean spelling and spacing. No romanization in the Korean text.
+${known?`Words the learner already knows (dictionary forms): ${known}.\nBuild the story mostly from these and very common words. Introduce at most 5 new words, and make each one guessable from context or repetition.`:'Keep vocabulary very common and repeat key words.'}
+Use correct standard Korean spelling and spacing. Write times in Hangul (세 시), dates with digits (5월 5일). No romanization in the Korean text.
 Return ONLY a JSON object, no prose, in this shape:
 {"title":"short Korean title","en":"English title","s":[{"ko":"Korean sentence","en":"natural English translation","w":[["word as written, punctuation removed","dictionary form","short English meaning in this context, noting particles like (object) or (topic)"]]}]}
 "w" must list every space-separated word of "ko", in order.`;
  genCtl=new AbortController();
  try{let v;if(!sample)v=await viaApi(prompt,genCtl.signal);else if(typeof sample.json==='function')v=await sample.json(prompt,{modelTier:'default',signal:genCtl.signal});else{const r=await sample(prompt,{modelTier:'default',signal:genCtl.signal});const t=r.text||'';v=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1))}
-  const st=norm(Object.assign({},v,{id:'m'+Date.now(),lv,topic:tp,ts:Date.now()}));if(!st)throw{code:'bad'};
+  const st=norm(Object.assign({},v,{id:'m'+Date.now(),lv,u:un,topic:tp,ts:Date.now()}));if(!st)throw{code:'bad'};
   MY.unshift(st);saveMine(st);o.textContent='';o.hidden=true;renderNew();openStory(st.id)}
  catch(e){o.textContent=e&&e.code==='not_granted'?'Story writing was turned off for this page.':e&&e.code==='rate_limited'?'Claude is busy right now — try again in a minute.':e&&e.code==='badkey'?'That API key was refused. Check it and try again.':e instanceof TypeError?'Couldn\'t reach Claude. Are you online?':'That story didn\'t come out right. Please try again.';if(e&&e.code==='not_granted'){sample=null}}
  finally{$('#genBtn').disabled=!(sample||(APP&&apiKey))}}
@@ -426,7 +709,7 @@ function renderAll(){route()}
 window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-open],[data-start],[data-go],[data-lv],[data-topic],[data-act],[data-say],[data-mean],[data-fin],[data-sayl],#ttsSet,#updChk,.w,#genBtn,#genLen button,#reset,#rYes,#rNo,#bkCopy,#bkLoad,#updBtn');if(!b)return;lastAct=Date.now();const D=b.dataset;
  if(D.open)return openStory(D.open);
- if(D.start){S.start=+D.start;save();return renderLib()}
+ if(D.start!==undefined){S.track=D.start;save();return renderLib()}
  if(D.go){location.hash='#'+D.go;return}
  if(D.lv!==undefined){libLv=+D.lv;return renderLib()}
  if(D.topic){topic=D.topic;$('#topicTxt').value='';return renderNew()}
@@ -444,7 +727,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-open],[dat
  if(b.id==='bkLoad'){try{const o=JSON.parse($('#bkTxt').value.trim());if(!o||o.hanip!==1||!o.S||!o.S.v)throw 0;S=Object.assign(S,o.S);save();const ids=new Set(MY.map(s=>s.id));for(const r of (o.my||[])){const st=norm(r);if(st&&!ids.has(st.id)){MY.push(st);saveMine(st)}}renderProgress();toast('Progress restored')}catch(_){toast('That doesn\'t look like a backup code')}return}
  if(b.id==='reset'){$('#rconf').hidden=false;return}
  if(b.id==='rNo'){$('#rconf').hidden=true;return}
- if(b.id==='rYes'){S=Object.assign(S,{start:0,known:{},learn:{},done:{},days:{}});save();renderProgress();return toast('Progress reset')}
+ if(b.id==='rYes'){S=Object.assign(S,{track:'',known:{},learn:{},done:{},days:{}});save();renderProgress();return toast('Progress reset')}
  const a=D.act;
  if(a==='back')return closeReader();
  if(a==='all')return playAll();
@@ -475,7 +758,7 @@ if(window.claude&&typeof window.claude.use==='function'){
   if(snap.exists){const r=snap.data()||{};S=Object.assign({},S,r,{known:Object.assign({},S.known,r.known),done:Object.assign({},S.done,r.done),learn:Object.assign({},r.learn),days:Object.assign({},S.days,r.days)})}
   docRef=ref;$('#sync').textContent='Synced to your account';
   try{localStorage.setItem('hanip',JSON.stringify(S))}catch(e){}
-  if(!snap.exists&&(nKnown()||S.start))save();
+  if(!snap.exists&&(nKnown()||S.track))save();
   const q=await Promise.race([ref.collection('stories').get(),timeout]);const ids=new Set(MY.map(s=>s.id));
   for(const x of q.docs){const st=norm(x.data());if(st&&!ids.has(st.id))MY.push(st)}
   if(!cur)renderAll()}catch(e){}})();
